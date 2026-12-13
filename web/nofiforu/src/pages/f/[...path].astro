@@ -1,0 +1,69 @@
+---
+// Real routes: /f/assets/characters/NofiForU/review_front.png opens the viewer.
+// getStaticPaths turns the manifest into one static page per file, so this is
+// still a plain static site — no server, no client-side routing.
+import Shell from '../../layouts/Shell.astro';
+import Viewer from '../../components/Viewer.astro';
+import { files, tree } from '../../lib/manifest.ts';
+
+export function getStaticPaths() {
+  return files.map((file) => {
+    const parts = file.path.split('/');
+    return {
+      params: { path: parts.map((p) => encodeURIComponent(p)).join('/') },
+      props: { file },
+    };
+  });
+}
+
+const BASE = (import.meta.env.PUBLIC_BASE ?? '').replace(/\/$/, '');
+const { file } = Astro.props;
+
+const parts = file.path.split('/');
+const crumbs = parts.map((p: string, i: number) => ({
+  label: i === parts.length - 1 ? p : p + '/',
+  href: '/' + parts.map(encodeURIComponent).slice(0, i + 1).join('/') + (i === parts.length - 1 ? '' : '/'),
+}));
+
+const siblings = (() => {
+  const parentPath = parts.slice(0, -1).join('/');
+  const walk = (nodes: any[]): any[] => {
+    for (const n of nodes) {
+      if (n.type === 'dir') {
+        if (n.path === parentPath) return n.children.filter((c: any) => c.type === 'file');
+        const r = walk(n.children);
+        if (r.length) return r;
+      }
+    }
+    return [];
+  };
+  return walk(tree);
+})();
+const idx = siblings.findIndex((s: any) => s.path === file.path);
+const prev = idx > 0 ? siblings[idx - 1] : null;
+const next = idx >= 0 && idx < siblings.length - 1 ? siblings[idx + 1] : null;
+const enc = (p: string) => BASE + '/f/' + p.split('/').map(encodeURIComponent).join('/') + '/';
+---
+<Shell needsModelViewer={true} title={file.name} crumbs={crumbs}>
+  <Viewer file={file} base={BASE} />
+
+  <div class="pager mono">
+    {prev ? <a href={enc(prev.path)}>← {prev.name}</a> : <span></span>}
+    <span class="count">{idx + 1} / {siblings.length} in this folder</span>
+    {next ? <a href={enc(next.path)}>{next.name} →</a> : <span></span>}
+  </div>
+
+  <h2 class="sub">same folder</h2>
+  <ul class="thumbgrid">
+    {siblings.filter((s: any) => s.kind === 'image' || s.kind === 'model').map((s: any) => (
+      <li>
+        <a href={enc(s.path)} aria-current={s.path === file.path ? 'page' : undefined}>
+          {s.thumb
+            ? <img src={`${BASE}/${s.thumb}`} width={s.thumb_w} height={s.thumb_h} loading="lazy" decoding="async" alt="" />
+            : <span class="kindbox mono">{s.kind}</span>}
+          <span class="cap mono">{s.name}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</Shell>
