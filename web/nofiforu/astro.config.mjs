@@ -1,8 +1,9 @@
 import { defineConfig } from 'astro/config';
+import tailwind from '@astrojs/tailwind';
 
 export default defineConfig({
-  // pure static — the gallery is data rendered from /manifest.json
   output: 'static',
+  integrations: [tailwind({ applyBaseStyles: false })],
   build: { inlineStylesheets: 'always' },
   compressHTML: true,
   vite: { build: { assetsInlineLimit: 4096 } },
