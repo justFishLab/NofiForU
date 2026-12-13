@@ -1,0 +1,486 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* =================================================================== base */
+@layer base {
+  @font-face {
+    font-family: 'Archivo';
+    src: url('/fonts/archivo400.woff2') format('woff2');
+    font-weight: 400;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Archivo';
+    src: url('/fonts/archivo500.woff2') format('woff2');
+    font-weight: 500;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Archivo';
+    src: url('/fonts/archivo600.woff2') format('woff2');
+    font-weight: 600;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Plex Mono';
+    src: url('/fonts/plex400.woff2') format('woff2');
+    font-weight: 400;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Plex Mono';
+    src: url('/fonts/plex500.woff2') format('woff2');
+    font-weight: 500;
+    font-display: swap;
+  }
+
+  :root {
+    --rail-w: 272px;
+    --grid: 4px;
+  }
+
+  html {
+    background: theme('colors.ink');
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-ink font-sans text-sm text-clay antialiased;
+    margin: 0;
+  }
+
+  /* one faint horizon, so the surface is not a flat fill behind flat renders */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 60;
+    background-image: repeating-linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.014) 0 1px,
+      transparent 1px 3px
+    );
+  }
+
+  ::selection {
+    background: theme('colors.signal');
+    color: theme('colors.ink');
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  :focus-visible {
+    outline: 1px solid theme('colors.signal');
+    outline-offset: 2px;
+  }
+
+  .num {
+    @apply font-mono;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+}
+
+/* ============================================================== components */
+@layer components {
+  /* ---------------------------------------------------------- shell grid */
+  .shell {
+    display: grid;
+    grid-template-columns: var(--rail-w) minmax(0, 1fr);
+    min-height: 100vh;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ------------------------------------------------------------------ rail */
+  .rail {
+    @apply flex min-h-screen flex-col border-r border-rule bg-sink;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    box-shadow: theme('boxShadow.rail');
+  }
+
+  .rail__head {
+    @apply flex items-center gap-2 border-b border-rule px-4 py-3;
+  }
+
+  .rail__mark {
+    @apply text-sm font-semibold text-clay;
+    letter-spacing: -0.01em;
+  }
+
+  .rail__mark::after {
+    content: '';
+    display: inline-block;
+    width: 4px;
+    height: 4px;
+    margin-left: 6px;
+    vertical-align: 2px;
+    background: theme('colors.signal');
+  }
+
+  .rail__toggle {
+    @apply ml-auto md:hidden;
+  }
+
+  .rail__scroll {
+    @apply flex-1 overflow-y-auto overscroll-contain pb-6 pt-1;
+    scrollbar-width: thin;
+    scrollbar-color: theme('colors.rule') transparent;
+  }
+  .rail__scroll[data-collapsed='true'] {
+    display: none;
+  }
+
+  .rail__label {
+    @apply mb-1 mt-5 px-4 text-3xs uppercase text-mute;
+    letter-spacing: 0.12em;
+    font-family: theme('fontFamily.mono');
+  }
+
+  .rail__foot {
+    @apply border-t border-rule px-4 py-3;
+    background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.18));
+  }
+
+  /* ------------------------------------------------------------- file tree */
+  .tree {
+    @apply list-none p-0;
+    font-size: 12.5px;
+  }
+  .tree .tree,
+  .tree ul {
+    @apply list-none;
+    margin: 0;
+    padding-left: 9px;
+    border-left: 1px solid rgba(42, 48, 56, 0.85);
+    margin-left: 6px;
+  }
+
+  .node > summary {
+    @apply flex cursor-pointer list-none items-center gap-1.5 rounded-xs py-[3px] pr-1.5 text-clay;
+  }
+  .node > summary::-webkit-details-marker {
+    display: none;
+  }
+  .node > summary:hover {
+    background: rgba(255, 255, 255, 0.035);
+  }
+  .node[open] > summary > .node__twist {
+    transform: rotate(90deg);
+  }
+
+  .node__twist {
+    @apply inline-block text-mute/70 transition-transform duration-150 ease-out;
+    width: 9px;
+    font-size: 8px;
+    line-height: 1;
+  }
+
+  .node__name {
+    @apply truncate font-medium;
+    letter-spacing: -0.005em;
+  }
+  .node__name .slash {
+    @apply text-mute/45;
+  }
+
+  .node__count {
+    @apply ml-auto pl-2 text-3xs text-mute/55;
+    transition: color 0.15s;
+  }
+  .node--empty > summary {
+    @apply text-mute/45;
+  }
+  .node > summary:hover .node__count {
+    @apply text-mute;
+  }
+
+  .leaf {
+    @apply flex items-center gap-2 rounded-xs py-[3px] pr-1.5 text-mute;
+  }
+  .leaf:hover {
+    @apply bg-white/[0.035] text-clay;
+  }
+  .leaf[aria-current='page'] {
+    @apply text-clay;
+    background: rgba(230, 233, 237, 0.06);
+    box-shadow: inset 2px 0 0 theme('colors.signal');
+  }
+
+  .leaf__dot {
+    @apply flex justify-center text-mute/55;
+    width: 9px;
+    font-size: 8px;
+    line-height: 1;
+  }
+
+  .leaf__name {
+    @apply truncate;
+  }
+
+  .empty {
+    @apply text-3xs italic text-mute/50;
+  }
+
+  /* ------------------------------------------------------- status marks */
+  .dot {
+    @apply inline-block h-[6px] w-[6px] shrink-0 rounded-full;
+  }
+  .dot--pass {
+    background: #6e9e86;
+  }
+  .dot--fail {
+    background: #c4645a;
+  }
+  .dot--run {
+    background: #d9964a;
+    animation: pulse 1.6s ease-out infinite;
+  }
+  .dot--idle {
+    background: #2a3038;
+  }
+  @keyframes pulse {
+    0%,
+    100% {
+      opacity: 1;
+      box-shadow: 0 0 0 0 rgba(217, 150, 74, 0.4);
+    }
+    50% {
+      opacity: 0.45;
+      box-shadow: 0 0 0 3px rgba(217, 150, 74, 0);
+    }
+  }
+
+  /* ------------------------------------------------------------- top bar */
+  .bar {
+    @apply sticky top-0 z-40 flex items-center gap-3 border-b border-rule px-5 py-2.5;
+    background: color-mix(in oklab, theme('colors.ink') 86%, transparent);
+    backdrop-filter: blur(12px);
+  }
+
+  .crumb {
+    @apply flex flex-wrap items-center gap-1.5 text-xs text-mute;
+  }
+  .crumb a {
+    @apply text-mute transition-colors hover:text-clay;
+  }
+  .crumb .sep {
+    @apply text-rule;
+  }
+
+  .btn {
+    @apply inline-flex items-center gap-1.5 rounded-xs border border-rule px-2 py-1 text-3xs uppercase text-mute transition-colors;
+    letter-spacing: 0.06em;
+    font-family: theme('fontFamily.mono');
+  }
+  .btn:hover {
+    @apply border-mute/50 text-clay;
+  }
+
+  /* ------------------------------------------------------------- content */
+  .page {
+    @apply mx-auto w-full max-w-[1180px] px-5 py-7;
+  }
+
+  .eyebrow {
+    @apply mb-2 flex flex-wrap items-center gap-2 text-3xs uppercase text-mute;
+    letter-spacing: 0.14em;
+    font-family: theme('fontFamily.mono');
+  }
+
+  .display {
+    @apply m-0 font-semibold text-clay;
+    font-size: clamp(25px, 3.2vw, 40px);
+    line-height: 1.04;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+    max-width: 22ch;
+  }
+
+  .lede {
+    @apply mb-6 mt-2 max-w-[62ch] text-sm text-mute;
+  }
+
+  /* --------------------------------------------------------- runs table */
+  .runs {
+    @apply overflow-hidden rounded-xs border border-rule;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.012), transparent 40%);
+  }
+
+  .run {
+    @apply grid items-center gap-3 border-b border-rule/60 px-3 py-2 text-xs;
+    grid-template-columns: 8px minmax(0, 1fr) 108px 76px 62px 54px;
+    background: transparent;
+  }
+  .run:last-child {
+    border-bottom: 0;
+  }
+  .run:hover {
+    background: rgba(255, 255, 255, 0.028);
+  }
+  .run:hover .run__title {
+    @apply text-clay;
+  }
+
+  .run__title {
+    @apply truncate text-clay/90;
+    letter-spacing: -0.005em;
+  }
+  .run__meta {
+    @apply truncate text-3xs text-mute/70;
+  }
+  .run__bar {
+    @apply block overflow-hidden rounded-full bg-rule/70;
+    height: 3px;
+  }
+
+  /* inside a narrow column there is no room for five fields */
+  .runs--compact .run {
+    grid-template-columns: 8px minmax(0, 1fr) 46px;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .runs--compact .run__ev,
+  .runs--compact .run__track {
+    display: none;
+  }
+  .runs--compact .run__meta {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .run__bar i {
+    @apply block h-full;
+    opacity: 0.85;
+  }
+
+  /* ------------------------------------------------------- results strip */
+  .results {
+    @apply mt-3 grid gap-2;
+    grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  }
+
+  .shot {
+    @apply relative block overflow-hidden rounded-xs border border-rule/70 bg-panel;
+    transition:
+      border-color 0.18s theme('transitionTimingFunction.out'),
+      transform 0.18s theme('transitionTimingFunction.out');
+  }
+  .shot:hover {
+    @apply border-mute/45;
+    transform: translateY(-1px);
+  }
+  .shot[aria-current='page'] {
+    border-color: theme('colors.signal');
+  }
+  .shot img {
+    @apply block w-full object-cover;
+    aspect-ratio: 4 / 3;
+  }
+  .shot__cap {
+    @apply flex items-baseline gap-2 px-2 py-1.5;
+  }
+  .shot__name {
+    @apply truncate text-3xs text-clay/85;
+  }
+  .shot__size {
+    @apply ml-auto text-3xs text-mute/60;
+  }
+
+  /* -------------------------------------------------------------- frame */
+  .frame {
+    @apply m-0 overflow-hidden rounded-xs border border-rule;
+    background: #101317;
+  }
+  /* never let a frame stretch to a neighbour's height inside a grid */
+  .grid > .frame,
+  .grid > section > .frame {
+    align-self: start;
+  }
+
+  .frame__stage {
+    @apply relative grid place-items-center overflow-hidden;
+    max-height: 74vh;
+    background:
+      radial-gradient(120% 80% at 50% 0%, rgba(217, 150, 74, 0.05), transparent 60%),
+      #101317;
+  }
+  /* absolute, because a percentage height inside a centred grid row is indefinite
+     and silently falls back to the image's own ratio */
+  .frame__stage img,
+  .frame__stage video,
+  .frame__stage iframe {
+    position: absolute;
+    inset: 0;
+    display: block;
+    height: 100%;
+    width: 100%;
+    object-fit: contain;
+  }
+
+  .frame__nil {
+    @apply absolute inset-0 flex flex-col items-center justify-center gap-3 text-xs text-mute;
+  }
+
+  .frame__data {
+    @apply absolute inset-0 h-full w-full overflow-auto p-4 text-3xs leading-relaxed text-mute;
+    margin: 0;
+  }
+
+  .frame__cap {
+    @apply flex items-center gap-3 border-t border-rule px-3 py-2 text-3xs text-mute;
+  }
+  .frame__name {
+    @apply text-xs font-medium text-clay;
+    letter-spacing: -0.005em;
+  }
+
+  .frame:fullscreen,
+  .frame__stage:fullscreen {
+    border: 0;
+    border-radius: 0;
+    background: #0b0d10;
+  }
+  .frame__stage:fullscreen {
+    height: 100vh !important;
+  }
+
+  /* --------------------------------------------------------- responsive */
+  @media (max-width: 900px) {
+    .shell {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .rail {
+      position: static;
+      height: auto;
+      min-height: 0;
+      border-right: 0;
+      border-bottom: 1px solid theme('colors.rule');
+    }
+    .run {
+      grid-template-columns: 8px minmax(0, 1fr) 58px;
+    }
+    .run .run__ev,
+    .run .run__when,
+    .run .run__track {
+      display: none;
+    }
+    .display {
+      max-width: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      animation-duration: 0.001ms !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+}
