@@ -60,7 +60,9 @@ const enc = (p: string) => BASE + '/f/' + p.split('/').map(encodeURIComponent).j
         <a href={enc(s.path)} aria-current={s.path === file.path ? 'page' : undefined}>
           {s.thumb
             ? <img src={`${BASE}/${s.thumb}`} width={s.thumb_w} height={s.thumb_h} loading="lazy" decoding="async" alt="" />
-            : <span class="kindbox mono">{s.kind}</span>}
+            : s.kind === 'image'
+              ? <img src={`${BASE}/${s.path.split('/').map(encodeURIComponent).join('/')}`} loading="lazy" decoding="async" alt="" />
+              : <span class="kindbox mono">{s.kind}</span>}
           <span class="cap mono">{s.name}</span>
         </a>
       </li>
