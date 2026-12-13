@@ -314,6 +314,112 @@ def build_skin_material(palette, geo, name="HeadSkin"):
     return mat
 
 
+
+def bake_albedo(mesh, out, size=2048):
+    """
+    glTF only carries a base-colour factor and textures, so a node-driven skin exports
+    as flat grey. Bake the procedural material into an image first: the GLB then has
+    the actual colour, and the web viewer shows what the review shows.
+    """
+    import bpy
+
+    bpy.ops.object.select_all(action="DESELECT")
+    mesh.select_set(True)
+    bpy.context.view_layer.objects.active = mesh
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.015)
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+    img = bpy.data.images.new("head_albedo", size, size, alpha=False)
+    mat = mesh.data.materials[0]
+    nt = mat.node_tree
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = img
+    tex.select = True
+    nt.nodes.active = tex
+
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    sc.cycles.device = "CPU"
+    sc.cycles.samples = 4
+    sc.cycles.bake_type = "DIFFUSE"
+    bpy.ops.object.bake(type="DIFFUSE", pass_filter={"COLOR"}, use_clear=True, margin=8)
+
+    path = os.path.join(out, "head_albedo.png")
+    img.filepath_raw = path
+    img.file_format = "PNG"
+    img.save()
+    print("[ok] baked albedo ->", path, os.path.getsize(path), "bytes")
+    return path, img
+
+
+def shaded_material(img, name="HeadBaked"):
+    """One Principled node reading the baked texture: survives the GLB round trip."""
+    import bpy
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    bsdf.inputs["Roughness"].default_value = 0.58
+    bsdf.inputs["Specular IOR Level"].default_value = 0.30
+    if "Subsurface Weight" in bsdf.inputs:
+        bsdf.inputs["Subsurface Weight"].default_value = 0.10
+        if "Subsurface Scale" in bsdf.inputs:
+            bsdf.inputs["Subsurface Scale"].default_value = 0.006
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = img
+    nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    return mat
+
+
+def add_eyes(mesh, geo):
+    """
+    Without eyeballs the sockets read as black holes. Each ball is placed by raycasting
+    the socket from the front, then pushed slightly back so the lids sit over it.
+    """
+    import bpy
+    from mathutils import Vector
+
+    R = 0.0125
+    eyes = []
+    for sign in (-1.0, 1.0):
+        origin = Vector((sign * geo["eye_x"], geo["nose_y"] - 0.12, geo["eye_z"]))
+        ok, loc, normal, _ = mesh.closest_point_on_mesh(origin)
+        centre = (loc + Vector((0.0, R * 0.55, 0.0))) if ok else origin
+
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=R, segments=24, ring_count=16,
+                                             location=centre)
+        ball = bpy.context.object
+        ball.name = f"eye_{'L' if sign < 0 else 'R'}"
+
+        mat = bpy.data.materials.new(f"Eye{'L' if sign < 0 else 'R'}")
+        mat.use_nodes = True
+        bsdf = mat.node_tree.nodes["Principled BSDF"]
+        bsdf.inputs["Base Color"].default_value = hex_lin("#EFE7E2")
+        bsdf.inputs["Roughness"].default_value = 0.25
+        ball.data.materials.append(mat)
+
+        # iris + pupil: two flattened discs sitting on the front of the ball
+        for radius, colour, offset in ((R * 0.52, "#3B2A22", R * 0.93),
+                                       (R * 0.24, "#1B1310", R * 0.965)):
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=radius, segments=20, ring_count=12,
+                                                 location=(centre.x, centre.y - offset, centre.z))
+            disc = bpy.context.object
+            disc.name = f"iris_{radius:.3f}"
+            disc.scale.y = 0.35
+            dm = bpy.data.materials.new(f"iris_{colour}")
+            dm.use_nodes = True
+            dbsdf = dm.node_tree.nodes["Principled BSDF"]
+            dbsdf.inputs["Base Color"].default_value = hex_lin(colour)
+            dbsdf.inputs["Roughness"].default_value = 0.18
+            disc.data.materials.append(dm)
+            eyes.append(disc)
+        eyes.append(ball)
+    print(f"[ok] eyes: {len(eyes)} objects")
+    return eyes
+
+
 # -------------------------------------------------------------------- stages
 def stage_head(recipe, out):
     import bpy
@@ -372,12 +478,20 @@ def stage_head(recipe, out):
     mesh.data.materials.clear()
     mesh.data.materials.append(build_skin_material(palette, geo))
 
+    # 5. bake the procedural skin so the colour survives the GLB
     os.makedirs(out, exist_ok=True)
+    _, albedo = bake_albedo(mesh, out, int(recipe.get("head", {}).get("bake_size", 2048)))
+    mesh.data.materials.clear()
+    mesh.data.materials.append(shaded_material(albedo))
+
+    # 6. eyes
+    add_eyes(mesh, geo)
+
     glb = os.path.join(out, "head.glb")
-    bpy.ops.object.select_all(action="DESELECT")
-    mesh.select_set(True)
+    bpy.ops.object.select_all(action="SELECT")
     bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", use_selection=True,
-                              export_apply=True)
+                              export_apply=True, export_image_format="AUTO",
+                              export_yup=True)
 
     meta = {
         "stage": "head",
