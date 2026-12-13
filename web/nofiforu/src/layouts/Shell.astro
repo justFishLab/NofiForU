@@ -1,14 +1,46 @@
 ---
-import '../styles/app.css';
-import { generated, countAll, tree } from '../lib/manifest.ts';
+// The workspace shell: a fixed rail (folder tree + fleet state) and a content column.
+import '../styles/global.css';
+import Tree from '../components/Tree.astro';
+import {
+  tree,
+  fleet,
+  files,
+  activeRuns,
+  latestRun,
+  humanDuration,
+  relative,
+  stateOf,
+} from '../lib/fleet';
+
+interface Crumb {
+  label: string;
+  href: string;
+}
+
+interface Props {
+  title?: string;
+  crumbs?: Crumb[];
+  current?: string;
+  needsModelViewer?: boolean;
+}
+const { title = 'workspace', crumbs = [], current = '', needsModelViewer = false } = Astro.props;
 
 const BASE = (import.meta.env.PUBLIC_BASE ?? '').replace(/\/$/, '');
-const totalFiles = tree.reduce((a: number, n: any) => a + countAll(n), 0);
-const { title = 'NofiForU', crumbs = [], needsModelViewer = false } = Astro.props;
-const BASE_V = BASE;
-// self-hosted, the same origin as the page: no CDN, no request unless a model is shown
-const MV_SRC = `${BASE_V}/vendor/model-viewer.min.js`;
+const active = activeRuns();
+const latest = latestRun();
+const running = active.length > 0;
+const totalRuns = fleet.repos.reduce((a, r) => a + r.runs.length, 0);
+const passing = fleet.repos.reduce(
+  (a, r) => a + r.runs.filter((x) => x.conclusion === 'success').length,
+  0
+);
+const failing = fleet.repos.reduce(
+  (a, r) => a + r.runs.filter((x) => x.conclusion && x.conclusion !== 'success').length,
+  0
+);
 ---
+
 <!doctype html>
 <html lang="en">
   <head>
@@ -16,48 +48,117 @@ const MV_SRC = `${BASE_V}/vendor/model-viewer.min.js`;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title} — NofiForU</title>
     <meta name="color-scheme" content="dark" />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%2314171C'/%3E%3Cpath d='M4 3h4l4 10H8L4 3z' fill='%23E6E9ED'/%3E%3C/svg%3E" />
-    {needsModelViewer && (
-      <>
-        {/* one module: it imports the decoder, registers the location on the class,
-            then imports model-viewer. Order matters — see the file's header. */}
-        <script type="module" src={`${BASE_V}/vendor/meshopt-setup.js`}></script>
-      </>
-    )}
+    <meta name="description" content="Character pipeline workspace: Actions runs, review renders, asset folders." />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%2314171C'/%3E%3Cpath d='M4 3h4l4 10H8L4 3z' fill='%23E6E9ED'/%3E%3C/svg%3E"
+    />
+    {
+      needsModelViewer && (
+        <script type="module" src={`${BASE}/vendor/meshopt-setup.js`} />
+      )
+    }
   </head>
+
   <body>
-    <header class="top">
-      <h1><a href={`${BASE}/`} style="text-decoration:none">NofiForU</a></h1>
-      <span class="where mono">
-        <a href="https://github.com/justFishLab/NofiForU">justFishLab/NofiForU</a>
-      </span>
-      <nav class="mono nav">
-        <a href={`${BASE}/`}>folders</a>
-        <a href={`${BASE}/renders`}>renders</a>
-        <a href={`${BASE}/models`}>models</a>
-      </nav>
-      <span class="right mono">
-        <span>{totalFiles} files</span>
-        <span>{generated.replace('T', ' ').replace('Z', ' UTC')}</span>
-      </span>
-    </header>
+    <div class="shell">
+      <!-- ------------------------------------------------------------- rail -->
+      <aside class="rail">
+        <div class="rail__head">
+          <a href={`${BASE}/`} class="rail__mark" style="text-decoration:none">NofiForU</a>
+          <span class="num text-2xs text-mute">{files.length} files</span>
+          <button class="btn rail__toggle" type="button" id="rail-toggle" aria-expanded="true">
+            tree
+          </button>
+        </div>
 
-    {crumbs.length > 0 && (
-      <div class="crumbs mono">
-        {crumbs.map((c: any, i: number) => (
-          <>
-            {i > 0 && <span class="sep">/</span>}
-            <a href={`${BASE}${c.href}`}>{c.label}</a>
-          </>
-        ))}
+        <div class="rail__scroll" id="rail-scroll">
+          <p class="rail__label">folders</p>
+          <div class="px-2">
+            <Tree nodes={tree} base={BASE} current={current} />
+          </div>
+
+          <p class="rail__label">pipeline</p>
+          <ul class="tree px-2">
+            {fleet.repos.map((r) => {
+              const st = r.runs[0] ? stateOf(r.runs[0]) : 'idle';
+              return (
+                <li>
+                  <a class="leaf" href={`${BASE}/runs/?repo=${encodeURIComponent(r.repo)}`}>
+                    <span class="leaf__dot" aria-hidden="true">
+                      <span class={`dot dot--${st}`} />
+                    </span>
+                    <span class="leaf__name">{r.repo.split('/')[1]}</span>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+
+        <div class="rail__foot">
+          <div class="flex items-baseline gap-2 text-2xs text-mute">
+            <span class="num">{passing}</span><span>passed</span>
+            <span class="num">{failing}</span><span>failed</span>
+            <span class="ml-auto num">{totalRuns}</span>
+          </div>
+          <div class="mt-1 flex items-baseline gap-1.5 text-3xs text-mute/80">
+            {running ? <span class="dot dot--run" /> : <span class="dot dot--idle" />}
+            <span>
+              {running ? `${active.length} running` : 'idle'} · synced {relative(Date.parse(fleet.generated) / 1000)}
+            </span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- ----------------------------------------------------------- content -->
+      <div class="min-w-0">
+        <header class="bar">
+          {crumbs.length > 0 ? (
+            <nav class="crumb num" aria-label="breadcrumb">
+              {crumbs.map((c, i) => (
+                <>
+                  {i > 0 && <span class="sep">/</span>}
+                  <a href={c.href}>{c.label}</a>
+                </>
+              ))}
+            </nav>
+          ) : (
+            <span class="crumb num">{title}</span>
+          )}
+
+          <span class="ml-auto hidden items-center gap-1.5 md:flex" title="every repo, newest run">
+            {fleet.repos.map((r) => (
+              <span class={`dot dot--${r.runs[0] ? stateOf(r.runs[0]) : 'idle'}`} title={`${r.repo.split('/')[1]} · ${r.runs[0]?.conclusion ?? 'idle'}`} />
+            ))}
+            <span class="ml-2 text-3xs text-mute num">{fleet.repos.length} repos</span>
+          </span>
+          <a class="btn" href={`${BASE}/runs/`}>runs</a>
+          <a class="btn" href={`${BASE}/renders/`}>renders</a>
+          <a class="btn" href="https://github.com/justFishLab/NofiForU" rel="noopener">repo</a>
+        </header>
+
+        <main class="page">
+          <slot />
+        </main>
       </div>
-    )}
+    </div>
 
-    <main><slot /></main>
-
-    <footer>
-      <span class="mono">/data on 95.111.197.198:8443</span>
-      <span class="mono"><a href={`${BASE}/manifest.json`}>manifest.json</a></span>
-    </footer>
+    <script>
+      // the rail is a drawer on narrow screens; on desktop it is always open
+      const toggle = document.getElementById('rail-toggle');
+      const scroll = document.getElementById('rail-scroll');
+      if (toggle && scroll) {
+        if (window.matchMedia('(max-width: 900px)').matches) {
+          scroll.dataset.collapsed = 'true';
+          toggle.setAttribute('aria-expanded', 'false');
+        }
+        toggle.addEventListener('click', () => {
+          const collapsed = scroll.dataset.collapsed === 'true';
+          scroll.dataset.collapsed = String(!collapsed);
+          toggle.setAttribute('aria-expanded', String(collapsed));
+        });
+      }
+    </script>
   </body>
 </html>
