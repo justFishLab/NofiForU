@@ -50,9 +50,17 @@ jobs:
       # ---- pinned toolchain -------------------------------------------------
       - name: Install Blender ${{ env.BLENDER_VERSION }}
         run: |
+          # stream straight into tar loses the whole step when the CDN cuts the transfer,
+          # so download to a file and verify it before extracting
           mkdir -p "$RUNNER_TEMP/tools"
-          curl -sL "$BLENDER_URL" | tar -xJ -C "$RUNNER_TEMP/tools"
+          for attempt in 1 2 3; do
+            curl -sSL --retry 3 --retry-delay 5 -o "$RUNNER_TEMP/blender.tar.xz" "$BLENDER_URL" && break
+            echo "attempt $attempt failed, retrying"; sleep 10
+          done
+          xz -t "$RUNNER_TEMP/blender.tar.xz" || { echo "archive is not valid xz"; exit 1; }
+          tar -xJf "$RUNNER_TEMP/blender.tar.xz" -C "$RUNNER_TEMP/tools"
           echo "$RUNNER_TEMP/tools/blender-${BLENDER_VERSION}-linux-x64" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/tools/blender-${BLENDER_VERSION}-linux-x64/blender" --version | head -2
 
       - name: Install MPFB2 (checksum-pinned)
         run: |
@@ -171,7 +179,7 @@ jobs:
     if: |
       always() && needs.build.result == 'success' &&
       !cancelled() && github.ref == 'refs/heads/main' &&
-      inputs.stage != 'head'
+      (inputs.stage == '' || inputs.stage == null || inputs.stage != 'head')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
