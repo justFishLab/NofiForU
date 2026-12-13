@@ -411,10 +411,13 @@ def stage_head(recipe, out):
 
     glb = os.path.join(out, "head.glb")
     bpy.ops.object.select_all(action="SELECT")
+    # only filter the optional keywords: filepath is inherited, and dropping it silently
+    # makes the exporter look for an empty filename
     props = {p.identifier for p in bpy.types.EXPORT_SCENE_OT_gltf.bl_rna.properties}
-    kwargs = dict(filepath=glb, export_format="GLB", use_selection=True, export_apply=True,
-                  export_yup=True, export_vertex_color="ACTIVE", export_all_vertex_colors=True)
-    bpy.ops.export_scene.gltf(**{k: v for k, v in kwargs.items() if k in props})
+    kwargs = dict(export_apply=True, export_yup=True,
+                  export_vertex_color="ACTIVE", export_all_vertex_colors=True)
+    bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", use_selection=True,
+                              **{k: v for k, v in kwargs.items() if k in props})
 
     meta = {
         "stage": "head",
