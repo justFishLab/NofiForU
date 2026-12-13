@@ -1,0 +1,11 @@
+---
+import Shell from '../layouts/Shell.astro';
+import Folder from '../components/Folder.astro';
+import { tree } from '../lib/manifest.ts';
+const BASE = (import.meta.env.PUBLIC_BASE ?? '').replace(/\/$/, '');
+---
+<Shell title="folders">
+  <ul class="branch">
+    {tree.map((node: any) => <li><Folder node={node} depth={0} base={BASE} /></li>)}
+  </ul>
+</Shell>
