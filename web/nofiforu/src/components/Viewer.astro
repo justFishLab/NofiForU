@@ -8,7 +8,7 @@ const DATA_ROOT = base.replace(/\/gallery$/, '');
 const src = `${DATA_ROOT}/${file.path.split('/').map(encodeURIComponent).join('/')}`;
 ---
 
-<div class="viewer">
+<div class="viewer" data-kind={file.kind}>
   {file.kind === 'image' && <img src={src} alt={file.name} />}
 
   {file.kind === 'video' && (
@@ -43,6 +43,7 @@ const src = `${DATA_ROOT}/${file.path.split('/').map(encodeURIComponent).join('/
     <a href={src} target="_blank" rel="noopener">open original</a>
     <span>{kindLabel(file.kind) || 'file'} · {fileSize(file.bytes)}</span>
     <span style="margin-left:auto">{file.path}</span>
+    <button class="viewbtn fullbtn" type="button">full screen</button>
   </div>
 </div>
 
