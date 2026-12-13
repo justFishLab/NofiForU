@@ -4,37 +4,6 @@
 
 /* =================================================================== base */
 @layer base {
-  @font-face {
-    font-family: 'Archivo';
-    src: url('/fonts/archivo400.woff2') format('woff2');
-    font-weight: 400;
-    font-display: swap;
-  }
-  @font-face {
-    font-family: 'Archivo';
-    src: url('/fonts/archivo500.woff2') format('woff2');
-    font-weight: 500;
-    font-display: swap;
-  }
-  @font-face {
-    font-family: 'Archivo';
-    src: url('/fonts/archivo600.woff2') format('woff2');
-    font-weight: 600;
-    font-display: swap;
-  }
-  @font-face {
-    font-family: 'Plex Mono';
-    src: url('/fonts/plex400.woff2') format('woff2');
-    font-weight: 400;
-    font-display: swap;
-  }
-  @font-face {
-    font-family: 'Plex Mono';
-    src: url('/fonts/plex500.woff2') format('woff2');
-    font-weight: 500;
-    font-display: swap;
-  }
-
   :root {
     --rail-w: 272px;
     --grid: 4px;
