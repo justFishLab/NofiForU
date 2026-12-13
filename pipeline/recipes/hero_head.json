@@ -58,7 +58,8 @@
       "eye_z": 0.505,
       "eye_x": 0.17,
       "eye_r": 0.045
-    }
+    },
+    "bake_size": 2048
   },
   "rig": null,
   "assets": {
