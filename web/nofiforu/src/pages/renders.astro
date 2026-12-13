@@ -1,34 +1,52 @@
 ---
+// Every review render, newest folder first. Nothing loads until you open it,
+// but the strip itself is cheap: WebP thumbs only.
 import Shell from '../layouts/Shell.astro';
-import { files } from '../lib/manifest.ts';
+import { files, resultsFor, relative } from '../lib/fleet';
+
 const BASE = (import.meta.env.PUBLIC_BASE ?? '').replace(/\/$/, '');
-const enc = (p: string) => BASE + '/f/' + p.split('/').map(encodeURIComponent).join('/') + '/';
-const shots = files.filter((f) => f.kind === 'image' && f.path.startsWith('renders/'));
-const pages = files.filter((f) => f.kind === 'html');
+const enc = (p: string) => `${BASE}/f/${p.split('/').map(encodeURIComponent).join('/')}/`;
+const shots = files.filter((f) => f.kind === 'image' || f.kind === 'model');
+const groups = new Map<string, typeof shots>();
+for (const f of shots) {
+  const key = f.path.split('/').slice(0, -1).join('/') || 'root';
+  if (!groups.has(key)) groups.set(key, []);
+  groups.get(key)!.push(f);
+}
+const ordered = [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]));
 ---
-<Shell title="renders" crumbs={[{ label: 'renders', href: '/renders' }]}>
-  <p class="lede">Review renders produced by the pipeline. Click any frame to open it full size.</p>
-  <ul class="thumbgrid big">
-    {shots.map((f) => (
-      <li>
-        <a href={enc(f.path)}>
-          <img
-            src={f.thumb ? `${BASE}/${f.thumb}` : `${BASE}/${f.path.split('/').map(encodeURIComponent).join('/')}`}
-            width={f.thumb_w} height={f.thumb_h}
-            loading="lazy" decoding="async" alt=""
-          />
-          <span class="cap mono">{f.name}</span>
-        </a>
-      </li>
-    ))}
-    {shots.length === 0 && <li><p class="count">no renders yet</p></li>}
-  </ul>
-  {pages.length > 0 && (
-    <>
-      <h2 class="sub">interactive pages</h2>
-      <ul class="plain mono">
-        {pages.map((f) => <li><a href={enc(f.path)}>{f.path}</a></li>)}
-      </ul>
-    </>
-  )}
+
+<Shell title="renders" crumbs={[{ label: 'renders', href: `${BASE}/renders/` }]}>
+  <p class="eyebrow num">{shots.length} images · {ordered.length} folders</p>
+  <h1 class="display">Everything the pipeline has produced</h1>
+  <p class="lede">Grouped by the folder the deploy step wrote. Open any frame to see it at size.</p>
+
+  {ordered.map(([dir, list]) => (
+    <section class="mb-8">
+      <div class="mb-2 flex items-baseline gap-3 border-b border-rule pb-1.5">
+        <h2 class="text-xs font-medium text-clay num">{dir}/</h2>
+        <span class="num text-3xs text-mute">{list.length}</span>
+      </div>
+      <div class="results">
+        {list.map((f) => (
+          <a class="shot" href={enc(f.path)}>
+            {f.thumb ? (
+              <img src={`${BASE}/${f.thumb}`} width={f.thumb_w} height={f.thumb_h} loading="lazy" decoding="async" alt="" />
+            ) : (
+              <div class="grid aspect-[4/3] place-items-center bg-sink text-mute/50">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+                  <path d="M12 2.6 21 7.5v9L12 21.4 3 16.5v-9z" />
+                  <path d="M3 7.5l9 5 9-5M12 12.5v8.9" />
+                </svg>
+              </div>
+            )}
+            <span class="shot__cap">
+              <span class="shot__name">{f.name}</span>
+              <span class="shot__size num">{Math.round(f.bytes / 1024)}K</span>
+            </span>
+          </a>
+        ))}
+      </div>
+    </section>
+  ))}
 </Shell>
