@@ -1,0 +1,32 @@
+name: port-probe
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Probe inbound ports of the VPS from Azure
+        run: |
+          python3 - <<'PY'
+          import socket, concurrent.futures
+          HOST = "95.111.197.198"
+          PORTS = [21,22,25,53,80,110,443,587,993,1194,3000,3128,3306,5000,
+                   5432,6379,8080,8088,8443,9000,10000,10085,25565,27017]
+          def probe(p, t=5):
+              s = socket.socket(); s.settimeout(t)
+              try:
+                  s.connect((HOST, p)); return p, "OPEN"
+              except socket.timeout: return p, "filtered"
+              except ConnectionRefusedError: return p, "refused"
+              except Exception as e: return p, type(e).__name__
+              finally: s.close()
+          with concurrent.futures.ThreadPoolExecutor(max_workers=24) as ex:
+              res = dict(ex.map(probe, PORTS))
+          print("=== INBOUND from Azure runner to", HOST, "===")
+          for p in PORTS:
+              print("  %-6d %s" % (p, res[p]))
+          open_ = [p for p in PORTS if res[p] == "OPEN"]
+          print("\nSUMMARY open:", open_)
+          print("SUMMARY closed/filtered:", [p for p in PORTS if res[p] != "OPEN"])
+          PY
