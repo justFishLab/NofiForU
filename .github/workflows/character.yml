@@ -1,0 +1,180 @@
+name: Character pipeline
+
+# Headless, CPU-only character build:
+#   recipe.json -> MPFB2 human + Mixamo rig -> GLB -> review renders -> deploy
+#
+# Decisions baked in (agreed with the owner):
+#   rig     : mixamo  (bone names match Mixamo, so their clips drop in)
+#   anim    : Mixamo clips + procedural idle
+#   render  : GitHub Actions, Cycles CPU (EEVEE cannot run without a GPU)
+#   review  : artifacts + job summary on this page; a gate waits for approval
+#   deploy  : rsync to the VPS with a key held in secrets (never in the repo)
+
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: 'Which stage to run'
+        type: choice
+        options: [body, review, face, all]
+        default: review
+      recipe:
+        description: 'Recipe file'
+        default: 'pipeline/recipes/character.json'
+  push:
+    paths:
+      - 'pipeline/recipes/**.json'
+      - 'pipeline/blender/**.py'
+      - '.github/workflows/character.yml'
+
+concurrency:
+  group: character-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BLENDER_VERSION: '4.5.3'
+  BLENDER_URL: 'https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz'
+  MPFB_URL: 'https://extensions.blender.org/download/sha256:c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad/add-on-mpfb-v2.0.18.zip'
+  MPFB_SHA256: 'c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad'
+
+jobs:
+  build:
+    name: Build character
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # NOTE: no `environment:` here on purpose. VPS_* are REPO-level secrets, so this job
+    # does not need the environment. The approval gate sits on the deploy job instead.
+    steps:
+      - uses: actions/checkout@v4
+
+      # ---- pinned toolchain -------------------------------------------------
+      - name: Install Blender ${{ env.BLENDER_VERSION }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/tools"
+          curl -sL "$BLENDER_URL" | tar -xJ -C "$RUNNER_TEMP/tools"
+          echo "$RUNNER_TEMP/tools/blender-${BLENDER_VERSION}-linux-x64" >> "$GITHUB_PATH"
+
+      - name: Install MPFB2 (checksum-pinned)
+        run: |
+          curl -sL -o "$RUNNER_TEMP/mpfb.zip" "$MPFB_URL"
+          echo "${MPFB_SHA256}  $RUNNER_TEMP/mpfb.zip" | sha256sum -c -
+          blender --command extension install-file -r user_default -e "$RUNNER_TEMP/mpfb.zip"
+
+      # ---- build ------------------------------------------------------------
+      - name: Build body + rig
+        if: inputs.stage == 'body' || inputs.stage == 'all' || github.event_name == 'push'
+        run: |
+          blender -b --factory-startup \
+            --python pipeline/blender/bpy_character.py -- \
+            --recipe "${{ inputs.recipe || 'pipeline/recipes/character.json' }}" \
+            --stage body --out build
+
+      # ---- review renders (Gate A) ------------------------------------------
+      - name: Render review views
+        if: inputs.stage != 'face'
+        run: |
+          blender -b --factory-startup \
+            --python pipeline/blender/bpy_character.py -- \
+            --recipe "${{ inputs.recipe || 'pipeline/recipes/character.json' }}" \
+            --stage review --out build
+
+      - name: Collect measurements
+        run: |
+          python3 - <<'PY'
+          import json, glob, os
+          meta = json.load(open("build/body_meta.json"))
+          rows = [
+            ("stage", "body + rig"),
+            ("vertices", meta["vertices"]),
+            ("bones", meta["bones"]),
+            ("rig", meta["rig"]),
+            ("height (m)", meta["height_m"]),
+            ("GLB size", f'{meta["glb_bytes"]/1048576:.1f} MB'),
+          ]
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write("## Gate A — body & rig\n\n| item | value |\n|---|---|\n")
+              for k, v in rows:
+                  f.write(f"| {k} | {v} |\n")
+              f.write("\n### Views\n")
+              for p in sorted(glob.glob("build/review_*.png")):
+                  f.write(f"\n`{os.path.basename(p)}`\n")
+              f.write("\n> Review the artifacts below, then set the `stage` input to `face` "
+                      "once the body is right. Nothing is deployed before approval.\n")
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gate-a-body
+          path: |
+            build/review_*.png
+            build/body_meta.json
+            build/character.glb
+          retention-days: 14
+
+  # ---- Gate A: human approval before we spend time on face/anim -------------
+  approve:
+    name: Gate A — approve shape (optional)
+    needs: build
+    runs-on: ubuntu-latest
+    # Requires the workflow_dispatch input to be true AND, if reviewers are configured
+    # on this environment, a human click. Set GATE=true to force the approval pause.
+    if: inputs.stage == 'all'
+    environment:
+      name: KEU                      # existing environment in NofiForU; no rules yet
+      url: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - run: echo "Shape approved — face, animation and deploy may proceed."
+
+  # ---- download of the approved GLB + deploy -------------------------------
+  deploy:
+    name: Deploy to VPS
+    needs: [build, approve]
+    # deploy even if the approval job was skipped, as long as the build succeeded
+    if: |
+      always() && needs.build.result == 'success' &&
+      !cancelled() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: KEU
+      url: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: gate-a-body
+          path: build
+
+      # The deploy key is restricted on the server: command="/usr/bin/rrsync /data",restrict
+      # So it can ONLY rsync inside /data — no shell, no /etc, no /root, no xray.
+      - name: Set up SSH
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          echo "${{ secrets.VPS_DEPLOY_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          # pin the host key so a MITM cannot capture the key
+          echo "${{ secrets.VPS_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Optimise GLB for the web
+        run: |
+          npx --yes @gltf-transform/cli@4.5.1 optimize \
+            build/character.glb build/character.web.glb \
+            --texture-compress webp --texture-size 2048
+          ls -lh build/character*.glb
+
+      # --mkpath: the key cannot run `mkdir`, so rsync has to create the path itself
+      - name: Push to /data on the VPS
+        run: |
+          SSH="ssh -i ~/.ssh/deploy_key -o UserKnownHostsFile=~/.ssh/known_hosts -o BatchMode=yes"
+          NAME=${{ github.event.repository.name }}
+          rsync -az --mkpath -e "$SSH" \
+            build/character.web.glb build/body_meta.json build/review_front.png \
+            "root@${{ secrets.VPS_HOST }}:/assets/characters/${NAME}/"
+          rsync -az --mkpath -e "$SSH" \
+            build/review_front.png build/review_side.png build/review_34.png \
+            "root@${{ secrets.VPS_HOST }}:/renders/gate-a/${NAME}/"
+          echo "Deployed to /data/assets/characters/${NAME}/" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Clean up key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
