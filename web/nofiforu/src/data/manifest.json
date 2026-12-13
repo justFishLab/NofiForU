@@ -1,0 +1,1003 @@
+{
+ "generated": "2026-12-13T17:52:41Z",
+ "host": "95.111.197.198:8443",
+ "tree": [
+  {
+   "name": "assets",
+   "path": "assets",
+   "type": "dir",
+   "children": [
+    {
+     "name": "characters",
+     "path": "assets/characters",
+     "type": "dir",
+     "children": [
+      {
+       "name": "NofiForU",
+       "path": "assets/characters/NofiForU",
+       "type": "dir",
+       "children": [
+        {
+         "name": "body_meta.json",
+         "path": "assets/characters/NofiForU/body_meta.json",
+         "type": "file",
+         "kind": "data",
+         "bytes": 137,
+         "mtime": 1797182001
+        },
+        {
+         "name": "character.glb",
+         "path": "assets/characters/NofiForU/character.glb",
+         "type": "file",
+         "kind": "model",
+         "bytes": 5718332,
+         "mtime": 1797184359
+        },
+        {
+         "name": "character.web.glb",
+         "path": "assets/characters/NofiForU/character.web.glb",
+         "type": "file",
+         "kind": "model",
+         "bytes": 1112316,
+         "mtime": 1797182012
+        },
+        {
+         "name": "review_front.png",
+         "path": "assets/characters/NofiForU/review_front.png",
+         "type": "file",
+         "kind": "image",
+         "bytes": 812820,
+         "mtime": 1797182002
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "motion",
+     "path": "assets/motion",
+     "type": "dir",
+     "children": []
+    },
+    {
+     "name": "references",
+     "path": "assets/references",
+     "type": "dir",
+     "children": [
+      {
+       "name": "workspace_prev",
+       "path": "assets/references/workspace_prev",
+       "type": "dir",
+       "children": [
+        {
+         "name": "assets",
+         "path": "assets/references/workspace_prev/assets",
+         "type": "dir",
+         "children": [
+          {
+           "name": "25d",
+           "path": "assets/references/workspace_prev/assets/25d",
+           "type": "dir",
+           "children": [
+            {
+             "name": "demo.html",
+             "path": "assets/references/workspace_prev/assets/25d/demo.html",
+             "type": "file",
+             "kind": "html",
+             "bytes": 109577,
+             "mtime": 1797176101
+            },
+            {
+             "name": "depth16.png",
+             "path": "assets/references/workspace_prev/assets/25d/depth16.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 634019,
+             "mtime": 1797176091
+            },
+            {
+             "name": "depth_preview.png",
+             "path": "assets/references/workspace_prev/assets/25d/depth_preview.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 63451,
+             "mtime": 1797176092
+            },
+            {
+             "name": "layer_0.png",
+             "path": "assets/references/workspace_prev/assets/25d/layer_0.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1235677,
+             "mtime": 1797176093
+            },
+            {
+             "name": "layer_1.png",
+             "path": "assets/references/workspace_prev/assets/25d/layer_1.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1266781,
+             "mtime": 1797176093
+            },
+            {
+             "name": "layer_2.png",
+             "path": "assets/references/workspace_prev/assets/25d/layer_2.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1265732,
+             "mtime": 1797176094
+            },
+            {
+             "name": "layer_3.png",
+             "path": "assets/references/workspace_prev/assets/25d/layer_3.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1278924,
+             "mtime": 1797176094
+            },
+            {
+             "name": "manifest.json",
+             "path": "assets/references/workspace_prev/assets/25d/manifest.json",
+             "type": "file",
+             "kind": "data",
+             "bytes": 1006,
+             "mtime": 1797176101
+            },
+            {
+             "name": "normal_preview.png",
+             "path": "assets/references/workspace_prev/assets/25d/normal_preview.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 52664,
+             "mtime": 1797176092
+            },
+            {
+             "name": "plate.png",
+             "path": "assets/references/workspace_prev/assets/25d/plate.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1091290,
+             "mtime": 1797176092
+            }
+           ]
+          },
+          {
+           "name": "25d_web",
+           "path": "assets/references/workspace_prev/assets/25d_web",
+           "type": "dir",
+           "children": [
+            {
+             "name": "demo.html",
+             "path": "assets/references/workspace_prev/assets/25d_web/demo.html",
+             "type": "file",
+             "kind": "html",
+             "bytes": 55189,
+             "mtime": 1797176112
+            },
+            {
+             "name": "depth16.png",
+             "path": "assets/references/workspace_prev/assets/25d_web/depth16.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 634019,
+             "mtime": 1797176102
+            },
+            {
+             "name": "depth_preview.png",
+             "path": "assets/references/workspace_prev/assets/25d_web/depth_preview.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 63451,
+             "mtime": 1797176103
+            },
+            {
+             "name": "layer_0.png",
+             "path": "assets/references/workspace_prev/assets/25d_web/layer_0.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1235677,
+             "mtime": 1797176104
+            },
+            {
+             "name": "layer_1.png",
+             "path": "assets/references/workspace_prev/assets/25d_web/layer_1.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1266781,
+             "mtime": 1797176104
+            },
+            {
+             "name": "layer_2.png",
+             "path": "assets/references/workspace_prev/assets/25d_web/layer_2.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1265732,
+             "mtime": 1797176105
+            },
+            {
+             "name": "layer_3.png",
+             "path": "assets/references/workspace_prev/assets/25d_web/layer_3.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1278924,
+             "mtime": 1797176105
+            },
+            {
+             "name": "manifest.json",
+             "path": "assets/references/workspace_prev/assets/25d_web/manifest.json",
+             "type": "file",
+             "kind": "data",
+             "bytes": 1006,
+             "mtime": 1797176112
+            },
+            {
+             "name": "normal_preview.png",
+             "path": "assets/references/workspace_prev/assets/25d_web/normal_preview.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 52664,
+             "mtime": 1797176103
+            },
+            {
+             "name": "plate.png",
+             "path": "assets/references/workspace_prev/assets/25d_web/plate.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1091290,
+             "mtime": 1797176103
+            }
+           ]
+          },
+          {
+           "name": "mpi",
+           "path": "assets/references/workspace_prev/assets/mpi",
+           "type": "dir",
+           "children": [
+            {
+             "name": "depth16.png",
+             "path": "assets/references/workspace_prev/assets/mpi/depth16.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 585339,
+             "mtime": 1797176749
+            },
+            {
+             "name": "depth8.png",
+             "path": "assets/references/workspace_prev/assets/mpi/depth8.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 66583,
+             "mtime": 1797176749
+            },
+            {
+             "name": "manifest.json",
+             "path": "assets/references/workspace_prev/assets/mpi/manifest.json",
+             "type": "file",
+             "kind": "data",
+             "bytes": 1887,
+             "mtime": 1797176763
+            },
+            {
+             "name": "plane_00.png",
+             "path": "assets/references/workspace_prev/assets/mpi/plane_00.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1235677,
+             "mtime": 1797176750
+            },
+            {
+             "name": "plane_01.png",
+             "path": "assets/references/workspace_prev/assets/mpi/plane_01.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1304651,
+             "mtime": 1797176751
+            },
+            {
+             "name": "plane_02.png",
+             "path": "assets/references/workspace_prev/assets/mpi/plane_02.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1292576,
+             "mtime": 1797176754
+            },
+            {
+             "name": "plane_03.png",
+             "path": "assets/references/workspace_prev/assets/mpi/plane_03.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1240102,
+             "mtime": 1797176756
+            },
+            {
+             "name": "plane_04.png",
+             "path": "assets/references/workspace_prev/assets/mpi/plane_04.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1238629,
+             "mtime": 1797176757
+            },
+            {
+             "name": "plane_05.png",
+             "path": "assets/references/workspace_prev/assets/mpi/plane_05.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1238237,
+             "mtime": 1797176758
+            },
+            {
+             "name": "plane_06.png",
+             "path": "assets/references/workspace_prev/assets/mpi/plane_06.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1237909,
+             "mtime": 1797176759
+            },
+            {
+             "name": "plane_07.png",
+             "path": "assets/references/workspace_prev/assets/mpi/plane_07.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1237615,
+             "mtime": 1797176759
+            },
+            {
+             "name": "plane_08.png",
+             "path": "assets/references/workspace_prev/assets/mpi/plane_08.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1237463,
+             "mtime": 1797176760
+            },
+            {
+             "name": "plane_09.png",
+             "path": "assets/references/workspace_prev/assets/mpi/plane_09.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1237367,
+             "mtime": 1797176761
+            },
+            {
+             "name": "plane_10.png",
+             "path": "assets/references/workspace_prev/assets/mpi/plane_10.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1237256,
+             "mtime": 1797176762
+            },
+            {
+             "name": "plane_11.png",
+             "path": "assets/references/workspace_prev/assets/mpi/plane_11.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1237139,
+             "mtime": 1797176763
+            },
+            {
+             "name": "plate.png",
+             "path": "assets/references/workspace_prev/assets/mpi/plate.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1091290,
+             "mtime": 1797176750
+            },
+            {
+             "name": "recomposite.png",
+             "path": "assets/references/workspace_prev/assets/mpi/recomposite.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1091290,
+             "mtime": 1797176763
+            },
+            {
+             "name": "scene.html",
+             "path": "assets/references/workspace_prev/assets/mpi/scene.html",
+             "type": "file",
+             "kind": "html",
+             "bytes": 108349,
+             "mtime": 1797176763
+            }
+           ]
+          },
+          {
+           "name": "mpi_scene",
+           "path": "assets/references/workspace_prev/assets/mpi_scene",
+           "type": "dir",
+           "children": [
+            {
+             "name": "depth16.png",
+             "path": "assets/references/workspace_prev/assets/mpi_scene/depth16.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 683471,
+             "mtime": 1797176766
+            },
+            {
+             "name": "depth8.png",
+             "path": "assets/references/workspace_prev/assets/mpi_scene/depth8.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 91584,
+             "mtime": 1797176765
+            },
+            {
+             "name": "manifest.json",
+             "path": "assets/references/workspace_prev/assets/mpi_scene/manifest.json",
+             "type": "file",
+             "kind": "data",
+             "bytes": 2158,
+             "mtime": 1797176791
+            },
+            {
+             "name": "plane_00.png",
+             "path": "assets/references/workspace_prev/assets/mpi_scene/plane_00.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1929170,
+             "mtime": 1797176767
+            },
+            {
+             "name": "plane_01.png",
+             "path": "assets/references/workspace_prev/assets/mpi_scene/plane_01.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1996863,
+             "mtime": 1797176768
+            },
+            {
+             "name": "plane_02.png",
+             "path": "assets/references/workspace_prev/assets/mpi_scene/plane_02.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1980672,
+             "mtime": 1797176770
+            },
+            {
+             "name": "plane_03.png",
+             "path": "assets/references/workspace_prev/assets/mpi_scene/plane_03.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1953785,
+             "mtime": 1797176772
+            },
+            {
+             "name": "plane_04.png",
+             "path": "assets/references/workspace_prev/assets/mpi_scene/plane_04.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1950520,
+             "mtime": 1797176774
+            },
+            {
+             "name": "plane_05.png",
+             "path": "assets/references/workspace_prev/assets/mpi_scene/plane_05.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1957420,
+             "mtime": 1797176775
+            },
+            {
+             "name": "plane_06.png",
+             "path": "assets/references/workspace_prev/assets/mpi_scene/plane_06.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1971147,
+             "mtime": 1797176777
+            },
+            {
+             "name": "plane_07.png",
+             "path": "assets/references/workspace_prev/assets/mpi_scene/plane_07.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1983016,
+             "mtime": 1797176779
+            },
+            {
+             "name": "plane_08.png",
+             "path": "assets/references/workspace_prev/assets/mpi_scene/plane_08.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1981416,
+             "mtime": 1797176781
+            },
+            {
+             "name": "plane_09.png",
+             "path": "assets/references/workspace_prev/assets/mpi_scene/plane_09.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1977155,
+             "mtime": 1797176783
+            },
+            {
+             "name": "plane_10.png",
+             "path": "assets/references/workspace_prev/assets/mpi_scene/plane_10.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1971441,
+             "mtime": 1797176785
+            },
+            {
+             "name": "plane_11.png",
+             "path": "assets/references/workspace_prev/assets/mpi_scene/plane_11.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1967074,
+             "mtime": 1797176787
+            },
+            {
+             "name": "plane_12.png",
+             "path": "assets/references/workspace_prev/assets/mpi_scene/plane_12.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1959425,
+             "mtime": 1797176788
+            },
+            {
+             "name": "plane_13.png",
+             "path": "assets/references/workspace_prev/assets/mpi_scene/plane_13.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1951256,
+             "mtime": 1797176790
+            },
+            {
+             "name": "plate.png",
+             "path": "assets/references/workspace_prev/assets/mpi_scene/plate.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1715842,
+             "mtime": 1797176766
+            },
+            {
+             "name": "recomposite.png",
+             "path": "assets/references/workspace_prev/assets/mpi_scene/recomposite.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 1715842,
+             "mtime": 1797176791
+            },
+            {
+             "name": "scene.html",
+             "path": "assets/references/workspace_prev/assets/mpi_scene/scene.html",
+             "type": "file",
+             "kind": "html",
+             "bytes": 435203,
+             "mtime": 1797176791
+            },
+            {
+             "name": "trailer.mp4",
+             "path": "assets/references/workspace_prev/assets/mpi_scene/trailer.mp4",
+             "type": "file",
+             "kind": "video",
+             "bytes": 1586912,
+             "mtime": 1797176586
+            }
+           ]
+          },
+          {
+           "name": "rig",
+           "path": "assets/references/workspace_prev/assets/rig",
+           "type": "dir",
+           "children": [
+            {
+             "name": "layers",
+             "path": "assets/references/workspace_prev/assets/rig/layers",
+             "type": "dir",
+             "children": [
+              {
+               "name": "bg.png",
+               "path": "assets/references/workspace_prev/assets/rig/layers/bg.png",
+               "type": "file",
+               "kind": "image",
+               "bytes": 1235677,
+               "mtime": 1797176903
+              },
+              {
+               "name": "head.png",
+               "path": "assets/references/workspace_prev/assets/rig/layers/head.png",
+               "type": "file",
+               "kind": "image",
+               "bytes": 1246091,
+               "mtime": 1797176902
+              },
+              {
+               "name": "torso.png",
+               "path": "assets/references/workspace_prev/assets/rig/layers/torso.png",
+               "type": "file",
+               "kind": "image",
+               "bytes": 1250876,
+               "mtime": 1797176903
+              }
+             ]
+            },
+            {
+             "name": "manifest.json",
+             "path": "assets/references/workspace_prev/assets/rig/manifest.json",
+             "type": "file",
+             "kind": "data",
+             "bytes": 243,
+             "mtime": 1797176907
+            },
+            {
+             "name": "rig.mp4",
+             "path": "assets/references/workspace_prev/assets/rig/rig.mp4",
+             "type": "file",
+             "kind": "video",
+             "bytes": 393941,
+             "mtime": 1797176964
+            },
+            {
+             "name": "rigged.html",
+             "path": "assets/references/workspace_prev/assets/rig/rigged.html",
+             "type": "file",
+             "kind": "html",
+             "bytes": 32344,
+             "mtime": 1797176907
+            }
+           ]
+          },
+          {
+           "name": "char_cut.png",
+           "path": "assets/references/workspace_prev/assets/char_cut.png",
+           "type": "file",
+           "kind": "image",
+           "bytes": 497838,
+           "mtime": 1797177410
+          },
+          {
+           "name": "char_front.png",
+           "path": "assets/references/workspace_prev/assets/char_front.png",
+           "type": "file",
+           "kind": "image",
+           "bytes": 1015106,
+           "mtime": 1797177316
+          },
+          {
+           "name": "char_idle.mp4",
+           "path": "assets/references/workspace_prev/assets/char_idle.mp4",
+           "type": "file",
+           "kind": "video",
+           "bytes": 123139,
+           "mtime": 1797177474
+          },
+          {
+           "name": "demo_bust.png",
+           "path": "assets/references/workspace_prev/assets/demo_bust.png",
+           "type": "file",
+           "kind": "image",
+           "bytes": 1364285,
+           "mtime": 1797175927
+          },
+          {
+           "name": "demo_scene.png",
+           "path": "assets/references/workspace_prev/assets/demo_scene.png",
+           "type": "file",
+           "kind": "image",
+           "bytes": 2610862,
+           "mtime": 1797176442
+          },
+          {
+           "name": "godot_3d.mp4",
+           "path": "assets/references/workspace_prev/assets/godot_3d.mp4",
+           "type": "file",
+           "kind": "video",
+           "bytes": 50056,
+           "mtime": 1797177709
+          }
+         ]
+        },
+        {
+         "name": "rig",
+         "path": "assets/references/workspace_prev/rig",
+         "type": "dir",
+         "children": [
+          {
+           "name": "char",
+           "path": "assets/references/workspace_prev/rig/char",
+           "type": "dir",
+           "children": [
+            {
+             "name": "review",
+             "path": "assets/references/workspace_prev/rig/char/review",
+             "type": "dir",
+             "children": [
+              {
+               "name": "eyes.png",
+               "path": "assets/references/workspace_prev/rig/char/review/eyes.png",
+               "type": "file",
+               "kind": "image",
+               "bytes": 668129,
+               "mtime": 1797177478
+              },
+              {
+               "name": "mouth.png",
+               "path": "assets/references/workspace_prev/rig/char/review/mouth.png",
+               "type": "file",
+               "kind": "image",
+               "bytes": 915350,
+               "mtime": 1797177478
+              },
+              {
+               "name": "poses.png",
+               "path": "assets/references/workspace_prev/rig/char/review/poses.png",
+               "type": "file",
+               "kind": "image",
+               "bytes": 444246,
+               "mtime": 1797177478
+              },
+              {
+               "name": "summary.json",
+               "path": "assets/references/workspace_prev/rig/char/review/summary.json",
+               "type": "file",
+               "kind": "data",
+               "bytes": 9373,
+               "mtime": 1797177478
+              },
+              {
+               "name": "turn.png",
+               "path": "assets/references/workspace_prev/rig/char/review/turn.png",
+               "type": "file",
+               "kind": "image",
+               "bytes": 301948,
+               "mtime": 1797177478
+              }
+             ]
+            },
+            {
+             "name": "textures",
+             "path": "assets/references/workspace_prev/rig/char/textures",
+             "type": "dir",
+             "children": [
+              {
+               "name": "base.png",
+               "path": "assets/references/workspace_prev/rig/char/textures/base.png",
+               "type": "file",
+               "kind": "image",
+               "bytes": 473822,
+               "mtime": 1797177478
+              },
+              {
+               "name": "eyeL_ball.png",
+               "path": "assets/references/workspace_prev/rig/char/textures/eyeL_ball.png",
+               "type": "file",
+               "kind": "image",
+               "bytes": 6218,
+               "mtime": 1797177478
+              },
+              {
+               "name": "eyeL_crease.png",
+               "path": "assets/references/workspace_prev/rig/char/textures/eyeL_crease.png",
+               "type": "file",
+               "kind": "image",
+               "bytes": 1288,
+               "mtime": 1797177478
+              },
+              {
+               "name": "eyeL_front.png",
+               "path": "assets/references/workspace_prev/rig/char/textures/eyeL_front.png",
+               "type": "file",
+               "kind": "image",
+               "bytes": 9450,
+               "mtime": 1797177478
+              },
+              {
+               "name": "eyeL_lower.png",
+               "path": "assets/references/workspace_prev/rig/char/textures/eyeL_lower.png",
+               "type": "file",
+               "kind": "image",
+               "bytes": 6009,
+               "mtime": 1797177478
+              },
+              {
+               "name": "eyeL_lowerRim.png",
+               "path": "assets/references/workspace_prev/rig/char/textures/eyeL_lowerRim.png",
+               "type": "file",
+               "kind": "image",
+               "bytes": 420,
+               "mtime": 1797177478
+              },
+              {
+               "name": "eyeL_upper.png",
+               "path": "assets/references/workspace_prev/rig/char/textures/eyeL_upper.png",
+               "type": "file",
+               "kind": "image",
+               "bytes": 3486,
+               "mtime": 1797177478
+              },
+              {
+               "name": "eyeL_upperRim.png",
+               "path": "assets/references/workspace_prev/rig/char/textures/eyeL_upperRim.png",
+               "type": "file",
+               "kind": "image",
+               "bytes": 162,
+               "mtime": 1797177478
+              },
+              {
+               "name": "eyeR_ball.png",
+               "path": "assets/references/workspace_prev/rig/char/textures/eyeR_ball.png",
+               "type": "file",
+               "kind": "image",
+               "bytes": 7513,
+               "mtime": 1797177478
+              },
+              {
+               "name": "eyeR_crease.png",
+               "path": "assets/references/workspace_prev/rig/char/textures/eyeR_crease.png",
+               "type": "file",
+               "kind": "image",
+               "bytes": 2849,
+               "mtime": 1797177478
+              },
+              {
+               "name": "eyeR_front.png",
+               "path": "assets/references/workspace_prev/rig/char/textures/eyeR_front.png",
+               "type": "file",
+               "kind": "image",
+               "bytes": 1596,
+               "mtime": 1797177478
+              },
+              {
+               "name": "eyeR_lower.png",
+               "path": "assets/references/workspace_prev/rig/char/textures/eyeR_lower.png",
+               "type": "file",
+               "kind": "image",
+               "bytes": 4432,
+               "mtime": 1797177478
+              },
+              {
+               "name": "eyeR_lowerRim.png",
+               "path": "assets/references/workspace_prev/rig/char/textures/eyeR_lowerRim.png",
+               "type": "file",
+               "kind": "image",
+               "bytes": 1838,
+               "mtime": 1797177478
+              },
+              {
+               "name": "eyeR_upper.png",
+               "path": "assets/references/workspace_prev/rig/char/textures/eyeR_upper.png",
+               "type": "file",
+               "kind": "image",
+               "bytes": 3915,
+               "mtime": 1797177478
+              },
+              {
+               "name": "eyeR_upperRim.png",
+               "path": "assets/references/workspace_prev/rig/char/textures/eyeR_upperRim.png",
+               "type": "file",
+               "kind": "image",
+               "bytes": 506,
+               "mtime": 1797177478
+              },
+              {
+               "name": "hair.png",
+               "path": "assets/references/workspace_prev/rig/char/textures/hair.png",
+               "type": "file",
+               "kind": "image",
+               "bytes": 336387,
+               "mtime": 1797177478
+              },
+              {
+               "name": "hair_mask.png",
+               "path": "assets/references/workspace_prev/rig/char/textures/hair_mask.png",
+               "type": "file",
+               "kind": "image",
+               "bytes": 13198,
+               "mtime": 1797177478
+              },
+              {
+               "name": "layers.json",
+               "path": "assets/references/workspace_prev/rig/char/textures/layers.json",
+               "type": "file",
+               "kind": "data",
+               "bytes": 4698,
+               "mtime": 1797177478
+              },
+              {
+               "name": "mouth.png",
+               "path": "assets/references/workspace_prev/rig/char/textures/mouth.png",
+               "type": "file",
+               "kind": "image",
+               "bytes": 9455,
+               "mtime": 1797177478
+              }
+             ]
+            },
+            {
+             "name": "avatar.json",
+             "path": "assets/references/workspace_prev/rig/char/avatar.json",
+             "type": "file",
+             "kind": "data",
+             "bytes": 3556,
+             "mtime": 1797177478
+            },
+            {
+             "name": "char.r2d.json",
+             "path": "assets/references/workspace_prev/rig/char/char.r2d.json",
+             "type": "file",
+             "kind": "data",
+             "bytes": 389005,
+             "mtime": 1797177478
+            },
+            {
+             "name": "source.png",
+             "path": "assets/references/workspace_prev/rig/char/source.png",
+             "type": "file",
+             "kind": "image",
+             "bytes": 497838,
+             "mtime": 1797177478
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "renders",
+   "path": "renders",
+   "type": "dir",
+   "children": [
+    {
+     "name": "gate-a",
+     "path": "renders/gate-a",
+     "type": "dir",
+     "children": [
+      {
+       "name": "NofiForU",
+       "path": "renders/gate-a/NofiForU",
+       "type": "dir",
+       "children": [
+        {
+         "name": "review_34.png",
+         "path": "renders/gate-a/NofiForU/review_34.png",
+         "type": "file",
+         "kind": "image",
+         "bytes": 818103,
+         "mtime": 1797182002
+        },
+        {
+         "name": "review_front.png",
+         "path": "renders/gate-a/NofiForU/review_front.png",
+         "type": "file",
+         "kind": "image",
+         "bytes": 812820,
+         "mtime": 1797182002
+        },
+        {
+         "name": "review_side.png",
+         "path": "renders/gate-a/NofiForU/review_side.png",
+         "type": "file",
+         "kind": "image",
+         "bytes": 812099,
+         "mtime": 1797182002
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "gate-b",
+     "path": "renders/gate-b",
+     "type": "dir",
+     "children": []
+    },
+    {
+     "name": "trailer",
+     "path": "renders/trailer",
+     "type": "dir",
+     "children": []
+    }
+   ]
+  },
+  {
+   "name": "releases",
+   "path": "releases",
+   "type": "dir",
+   "children": []
+  }
+ ]
+}
