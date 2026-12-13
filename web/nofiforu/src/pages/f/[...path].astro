@@ -69,3 +69,14 @@ const enc = (p: string) => BASE + '/f/' + p.split('/').map(encodeURIComponent).j
     ))}
   </ul>
 </Shell>
+
+<script>
+  document.addEventListener('click', (ev) => {
+    const btn = (ev.target as HTMLElement)?.closest?.('.fullbtn');
+    if (!btn) return;
+    const viewer = btn.closest('.viewer');
+    if (!viewer) return;
+    if (document.fullscreenElement) document.exitFullscreen();
+    else (viewer as HTMLElement).requestFullscreen?.();
+  });
+</script>
