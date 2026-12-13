@@ -12,7 +12,11 @@ const pages = files.filter((f) => f.kind === 'html');
     {shots.map((f) => (
       <li>
         <a href={enc(f.path)}>
-          <img src={`${BASE}/${f.thumb}`} width={f.thumb_w} height={f.thumb_h} loading="lazy" decoding="async" alt="" />
+          <img
+            src={f.thumb ? `${BASE}/${f.thumb}` : `${BASE}/${f.path.split('/').map(encodeURIComponent).join('/')}`}
+            width={f.thumb_w} height={f.thumb_h}
+            loading="lazy" decoding="async" alt=""
+          />
           <span class="cap mono">{f.name}</span>
         </a>
       </li>
