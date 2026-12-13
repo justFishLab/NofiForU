@@ -27,6 +27,15 @@ interface Props {
 const { title = 'workspace', crumbs = [], current = '', needsModelViewer = false } = Astro.props;
 
 const BASE = (import.meta.env.PUBLIC_BASE ?? '').replace(/\/$/, '');
+
+const FONT_FACES = `
+@font-face{font-family:'Archivo';src:url('${BASE}/fonts/archivo400.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Archivo';src:url('${BASE}/fonts/archivo500.woff2') format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:'Archivo';src:url('${BASE}/fonts/archivo600.woff2') format('woff2');font-weight:600;font-display:swap}
+@font-face{font-family:'Plex Mono';src:url('${BASE}/fonts/plex400.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Plex Mono';src:url('${BASE}/fonts/plex500.woff2') format('woff2');font-weight:500;font-display:swap}
+`;
+
 const active = activeRuns();
 const latest = latestRun();
 const running = active.length > 0;
@@ -53,6 +62,8 @@ const failing = fleet.repos.reduce(
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%2314171C'/%3E%3Cpath d='M4 3h4l4 10H8L4 3z' fill='%23E6E9ED'/%3E%3C/svg%3E"
     />
+    <!-- the site is served from a sub-path, so font URLs are built from the base -->
+    <style is:inline set:html={FONT_FACES} />
     {
       needsModelViewer && (
         <script type="module" src={`${BASE}/vendor/meshopt-setup.js`} />
