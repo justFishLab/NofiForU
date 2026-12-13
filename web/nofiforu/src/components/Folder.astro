@@ -1,0 +1,77 @@
+---
+// A folder row. Open/closed state is native <details>, so it works with no JS,
+// keeps its state across reloads where the browser restores form state, and
+// costs nothing to render closed.
+//
+// Media is only fetched when something asks for it:
+//   - image thumbs use loading="lazy" + the pre-built WebP in /thumbs
+//   - any non-image preview (GLB, mp4, json) is NOT in the DOM until the user
+//     presses "view", which then creates it on demand
+import { fileSize, kindLabel } from '../lib/format.ts';
+
+const enc = (p: string) => `${base}/f/` + p.split('/').map(encodeURIComponent).join('/') + '/';
+
+const { node, depth = 0, base } = Astro.props;
+const kids = node.children ?? [];
+const files = kids.filter((c: any) => c.type === 'file');
+const dirs = kids.filter((c: any) => c.type === 'dir');
+const total = files.length;
+
+function countAll(n: any): number {
+  if (n.type === 'file') return 1;
+  return (n.children ?? []).reduce((a: number, c: any) => a + countAll(c), 0);
+}
+const deep = countAll(node);
+---
+
+<details open>
+  <summary>
+    <span class="twist" aria-hidden="true">▸</span>
+    <span class="dirname">{node.name}<span class="slash">/</span></span>
+    <span class="count mono">{deep} {deep === 1 ? 'file' : 'files'}</span>
+  </summary>
+
+  <ul class="branch">
+    {dirs.map((d: any) => (
+      <li>
+        <Astro.self node={d} depth={depth + 1} base={base} />
+      </li>
+    ))}
+
+    {files.length === 0 && dirs.length === 0 && (
+      <li class="empty">empty</li>
+    )}
+
+    {files.map((f: any) => (
+      <li class="item">
+        <div class="row">
+          {f.kind === 'image' && f.thumb ? (
+            <div class="media">
+              <img
+                src={`${base}/${f.thumb}`}
+                width={f.thumb_w || 56}
+                height={f.thumb_h || 56}
+                loading="lazy"
+                decoding="async"
+                alt=""
+              />
+              <a class="name" href={enc(f.path)}>{f.name}</a>
+            </div>
+          ) : (
+            <span class="media">
+              <span class="kindbox" aria-hidden="true">{kindLabel(f.kind) || 'file'}</span>
+              <a class="name" href={enc(f.path)}>{f.name}</a>
+            </span>
+          )}
+        </div>
+
+        <div style="display:flex;align-items:center;gap:12px">
+          <span class="size mono">{fileSize(f.bytes)}</span>
+          {['image','model','video','data','html'].includes(f.kind) ? (
+            <a class="viewbtn" href={enc(f.path)}>view</a>
+          ) : null}
+        </div>
+      </li>
+    ))}
+  </ul>
+</details>
