@@ -8,26 +8,37 @@
     "mpfb_url": "https://extensions.blender.org/download/sha256:c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad/add-on-mpfb-v2.0.18.zip",
     "mpfb_sha256": "c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad"
   },
-
   "body": {
     "preset": "female_base",
-    "phenotype": { "gender": 0.0, "age": 0.28, "muscle": 0.28, "weight": 0.56 }
+    "phenotype": {
+      "gender": 0.0,
+      "age": 0.28,
+      "muscle": 0.28,
+      "weight": 0.56
+    }
   },
-
   "head": {
-    "neck_length_m": 0.10,
+    "neck_length_m": 0.1,
     "subsurf": 1,
     "shape": {
-      "width": 0.97,
-      "cheek": 1.075,
-      "cheek_band": [0.33, 0.55],
-      "jaw": 0.93,
-      "jaw_band": [0.02, 0.20],
-      "forehead": 0.97,
-      "forehead_band": [0.62, 0.86],
-      "chin_forward": 0.004,
-      "lip_fullness": 0.006,
-      "lip_band": [0.15, 0.28]
+      "width": 0.99,
+      "cheek": 1.035,
+      "cheek_band": [
+        0.3,
+        0.52
+      ],
+      "jaw": 0.965,
+      "jaw_band": [
+        0.02,
+        0.18
+      ],
+      "forehead": 1.0,
+      "forehead_band": [
+        0.62,
+        0.86
+      ],
+      "chin_forward": 0.0,
+      "lip_fullness": 0.0
     },
     "palette": {
       "skin": "#DDB3A0",
@@ -40,7 +51,7 @@
       "lip_width": 0.17,
       "lip_height": 0.055,
       "blush_x": 0.26,
-      "blush_z": 0.40,
+      "blush_z": 0.4,
       "blush_r": 0.11,
       "brow_z": 0.545,
       "brow_height": 0.028,
@@ -49,15 +60,26 @@
       "eye_r": 0.045
     }
   },
-
   "rig": null,
-  "assets": { "skin": null, "eyes": null, "eyebrows": null, "hair": null, "packs_license": {} },
-
+  "assets": {
+    "skin": null,
+    "eyes": null,
+    "eyebrows": null,
+    "hair": null,
+    "packs_license": {}
+  },
   "render": {
     "engine": "CYCLES",
     "device": "CPU",
-    "samples": 64,
-    "resolution": [760, 950],
-    "review_views": ["front", "side", "34"]
+    "samples": 96,
+    "resolution": [
+      760,
+      950
+    ],
+    "review_views": [
+      "front",
+      "side",
+      "34"
+    ]
   }
 }
