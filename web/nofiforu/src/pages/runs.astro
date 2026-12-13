@@ -1,0 +1,60 @@
+---
+// Every repository's Actions state, newest first. This is the monitoring surface.
+import Shell from '../layouts/Shell.astro';
+import RunList from '../components/RunList.astro';
+import { fleet, humanDuration, relative, stateOf, activeRuns } from '../lib/fleet';
+
+const BASE = (import.meta.env.PUBLIC_BASE ?? '').replace(/\/$/, '');
+const now = Date.now() / 1000;
+const active = activeRuns();
+
+// ?repo=<owner/name> filters the monitor down to one pipeline (the rail links here)
+const wanted = Astro.url.searchParams.get('repo');
+const repos = [...fleet.repos]
+  .filter((r) => !wanted || r.repo === wanted)
+  .sort((a, b) => (b.runs[0]?.created ?? 0) - (a.runs[0]?.created ?? 0));
+const shown = repos.flatMap((r) => r.runs);
+
+const totalRuns = repos.reduce((a, r) => a + r.runs.length, 0);
+const minutes = repos.reduce(
+  (a, r) => a + r.runs.reduce((b, x) => b + Math.round((x.seconds ?? 0) / 60), 0),
+  0
+);
+const pass = repos.reduce((a, r) => a + r.runs.filter((x) => x.conclusion === 'success').length, 0);
+const fail = repos.reduce(
+  (a, r) => a + r.runs.filter((x) => x.conclusion && x.conclusion !== 'success').length,
+  0
+);
+---
+
+<Shell title="runs" crumbs={[{ label: 'runs', href: `${BASE}/runs/` }]}>
+  <p class="eyebrow num">
+    github actions · {fleet.account.login} · {fleet.account.plan}
+    {wanted ? ` · filtered to ${wanted}` : ''}
+  </p>
+  <h1 class="display">{wanted ? wanted.split('/')[1] : active.length > 0 ? 'Work in progress' : 'All quiet'}</h1>
+  <p class="mt-2 text-xs text-mute num">
+    {wanted ? `${shown.length} runs · ` : `${totalRuns} runs across ${repos.length} repositories · `}{pass} passed
+    · {fail} failed · {minutes}m of machine time · synced {relative(Date.parse(fleet.generated) / 1000, now)}
+    {fleet.rateLimitRemaining !== null && ` · ${fleet.rateLimitRemaining} api calls left`}
+  </p>
+  {wanted && (
+    <p class="mt-3"><a class="btn" href={`${BASE}/runs/`}>every repository</a></p>
+  )}
+
+  <div class="mt-8 grid gap-7">
+    {repos.map((r) => (
+      <section>
+        <div class="mb-2 flex items-baseline gap-3">
+          <h2 class="text-title font-semibold tracking-[-0.02em]">{r.repo.split('/')[1]}</h2>
+          <span class="text-2xs text-mute num">
+            {r.runs.length} runs
+            {r.runs[0]?.seconds ? ` · last ${humanDuration(r.runs[0].seconds)}` : ''}
+          </span>
+          {r.runs[0] && <span class={`dot dot--${stateOf(r.runs[0])} ml-auto`} />}
+        </div>
+        <RunList runs={r.runs.slice(0, 8)} repo={r.repo} />
+      </section>
+    ))}
+  </div>
+</Shell>
