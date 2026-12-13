@@ -1,0 +1,30 @@
+---
+import Shell from '../layouts/Shell.astro';
+import { files } from '../lib/manifest.ts';
+const BASE = (import.meta.env.PUBLIC_BASE ?? '').replace(/\/$/, '');
+const enc = (p: string) => BASE + '/f/' + p.split('/').map(encodeURIComponent).join('/') + '/';
+const shots = files.filter((f) => f.kind === 'image' && f.path.startsWith('renders/'));
+const pages = files.filter((f) => f.kind === 'html');
+---
+<Shell title="renders" crumbs={[{ label: 'renders', href: '/renders' }]}>
+  <p class="lede">Review renders produced by the pipeline. Click any frame to open it full size.</p>
+  <ul class="thumbgrid big">
+    {shots.map((f) => (
+      <li>
+        <a href={enc(f.path)}>
+          <img src={`${BASE}/${f.thumb}`} width={f.thumb_w} height={f.thumb_h} loading="lazy" decoding="async" alt="" />
+          <span class="cap mono">{f.name}</span>
+        </a>
+      </li>
+    ))}
+    {shots.length === 0 && <li><p class="count">no renders yet</p></li>}
+  </ul>
+  {pages.length > 0 && (
+    <>
+      <h2 class="sub">interactive pages</h2>
+      <ul class="plain mono">
+        {pages.map((f) => <li><a href={enc(f.path)}>{f.path}</a></li>)}
+      </ul>
+    </>
+  )}
+</Shell>
