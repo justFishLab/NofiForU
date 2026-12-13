@@ -328,12 +328,12 @@ def paint_skin(mesh, palette, geo):
     front_lo = geo["nose_y"] + 0.50 * halfw     # behind this the face is not visible
     front_hi = geo["nose_y"] + 0.15 * halfw
 
-    lip_w = 0.26 * halfw
-    lip_h = 0.030 * H
-    brow_w = 0.30 * halfw
-    brow_h = 0.014 * H
-    eye_w = 0.26 * halfw
-    eye_h = 0.020 * H
+    lip_w = 0.30 * halfw
+    lip_h = 0.034 * H
+    brow_w = 0.34 * halfw
+    brow_h = 0.022 * H
+    eye_w = 0.28 * halfw
+    eye_h = 0.019 * H
 
     for i, v in enumerate(me.vertices):
         x, y, z = v.co
@@ -342,8 +342,8 @@ def paint_skin(mesh, palette, geo):
 
         # blush on both cheekbones
         for sign in (-1.0, 1.0):
-            m = _ellipse(x * sign, z, geo["blush_x"], geo["blush_z"], 0.42 * halfw, 0.10 * H) * face
-            a = 0.40 * m
+            m = _ellipse(x * sign, z, geo["blush_x"], geo["blush_z"], 0.44 * halfw, 0.11 * H) * face
+            a = 0.30 * m
             c = [c[k] * (1 - a) + blush[k] * a for k in range(3)]
 
         # lips
@@ -353,8 +353,8 @@ def paint_skin(mesh, palette, geo):
 
         for sign in (-1.0, 1.0):
             # brow
-            m = _ellipse(x * sign, z, geo["eye_x"], geo["brow_z"], brow_w, brow_h, 0.55) * face
-            a = 0.65 * m
+            m = _ellipse(x * sign, z, geo["eye_x"], geo["brow_z"], brow_w, brow_h, 0.5) * face
+            a = 0.72 * m
             c = [c[k] * (1 - a) + brows[k] * a for k in range(3)]
             # lash line under the brow
             m = _ellipse(x * sign, z, geo["eye_x"], geo["eye_z"], eye_w, eye_h, 0.6) * face
@@ -415,7 +415,10 @@ def add_eyes(mesh, geo):
     from mathutils import Vector
 
     eye_x, eye_z = find_eye_socket(mesh, geo)
-    R = 0.0125 * (geo["H"] / 0.234)     # scales with the head, 12.5 mm on this build
+    # an eyeball is ~25 mm across; scale it with the measured head height so a bigger
+    # head does not get doll eyes
+    R = 0.0135 * (geo["H"] / 0.19)
+    print(f"[geo] eyeball radius {R*1000:.1f} mm at x={eye_x:.3f} z={eye_z:.3f}")
     made = []
     for sign in (-1.0, 1.0):
         origin = Vector((sign * eye_x, geo["nose_y"] - 0.15, eye_z))
@@ -614,8 +617,12 @@ def stage_review(recipe, out, glb=None):
     depth = max(ys) - min(ys)
 
     sc = scene_setup(recipe)
-    # 85 mm on a 36 mm sensor over a 760x950 frame: vertical FOV is ~29.6 deg
-    dist = max(height, depth) / 2 / math.tan(math.radians(29.6 / 2)) * 1.18
+    # frame on the head only: the bust carries a neck that would push the head out of shot.
+    # 85 mm on a 36 mm sensor over a 760x950 frame gives a ~29.6 deg vertical FOV.
+    head_box = [c for c in co if c.z >= min(zs) + 0.55 * height]
+    head_h = max(c.z for c in head_box) - min(c.z for c in head_box) if head_box else height
+    dist = head_h / 2 / math.tan(math.radians(29.6 / 2)) * 1.45
+    cz = (min(c.z for c in head_box) + max(c.z for c in head_box)) / 2 if head_box else cz
     for name, ang in (("front", 0.0), ("side", 90.0), ("34", 38.0)):
         for c in [o for o in bpy.data.objects if o.type == "CAMERA"]:
             bpy.data.objects.remove(c, do_unlink=True)
