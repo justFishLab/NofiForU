@@ -1,0 +1,29 @@
+---
+import Shell from '../layouts/Shell.astro';
+import Viewer from '../components/Viewer.astro';
+import { files } from '../lib/manifest.ts';
+const BASE = (import.meta.env.PUBLIC_BASE ?? '').replace(/\/$/, '');
+const models = files.filter((f) => f.kind === 'model');
+const vids = files.filter((f) => f.kind === 'video');
+---
+<Shell needsModelViewer={true} title="models" crumbs={[{ label: 'models', href: '/models' }]}>
+  <p class="lede">Rigged GLB files. Drag to orbit, scroll to zoom.</p>
+  {models.map((m) => (
+    <section style="margin:0 0 34px">
+      <h2 class="sub">{m.name}</h2>
+      <Viewer file={m} base={BASE} />
+    </section>
+  ))}
+  {models.length === 0 && <p class="count">no models yet</p>}
+
+  {vids.length > 0 && (
+    <>
+      <h2 class="sub">video</h2>
+      {vids.map((v) => (
+        <section style="margin:0 0 34px">
+          <Viewer file={v} base={BASE} />
+        </section>
+      ))}
+    </>
+  )}
+</Shell>
