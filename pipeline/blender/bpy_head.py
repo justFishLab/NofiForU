@@ -159,11 +159,13 @@ def slice_head(mesh, cut_z, close_bottom=True):
 # ----------------------------------------------------------------- materials
 def build_skin_material(palette, features, name="HeadSkin"):
     """
-    Principled skin with the measured palette. The blush, lips, brows and eye line are
-    masks driven by the vertex position (Object coordinates = metres from the origin),
-    so they survive the subdivision and need no UV unwrap.
+    Principled skin with the measured palette. Blush, lips, brows and the lash line are
+    masks driven by the vertex position (Object coordinates are metres from the origin),
+    so they need no UV unwrap and survive subdivision.
     """
     import bpy
+    from mathutils import Vector
+
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     nt = mat.node_tree
@@ -172,21 +174,20 @@ def build_skin_material(palette, features, name="HeadSkin"):
 
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    bsdf.inputs["Roughness"].default_value = 0.52
-    bsdf.inputs["Specular IOR Level"].default_value = 0.38
+    bsdf.inputs["Roughness"].default_value = 0.55
+    bsdf.inputs["Specular IOR Level"].default_value = 0.35
     if "Subsurface Weight" in bsdf.inputs:
-        bsdf.inputs["Subsurface Weight"].default_value = 0.10
+        bsdf.inputs["Subsurface Weight"].default_value = 0.12
         bsdf.inputs["Subsurface Radius"].default_value = (0.9, 0.35, 0.25)
         if "Subsurface Scale" in bsdf.inputs:
-            bsdf.inputs["Subsurface Scale"].default_value = 0.012
+            bsdf.inputs["Subsurface Scale"].default_value = 0.010
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
 
     coord = nt.nodes.new("ShaderNodeTexCoord")
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(coord.outputs["Object"], sep.inputs["Vector"])
 
-    def ramp_map(value_socket, lo, hi):
-        """smooth 0..1 across [lo, hi] without an RGB node"""
+    def map_range(value_socket, lo, hi):
         m = nt.nodes.new("ShaderNodeMapRange")
         m.clamp = True
         m.inputs["From Min"].default_value = lo
@@ -195,9 +196,8 @@ def build_skin_material(palette, features, name="HeadSkin"):
         return m.outputs["Result"]
 
     def band(value_socket, lo, hi, feather):
-        """1 inside the band, 0 outside, smooth on both edges"""
-        a = ramp_map(value_socket, lo - feather, lo)
-        b = ramp_map(value_socket, hi, hi + feather)
+        a = map_range(value_socket, lo - feather, lo)
+        b = map_range(value_socket, hi, hi + feather)
         inv = nt.nodes.new("ShaderNodeMath")
         inv.operation = "SUBTRACT"
         inv.inputs[0].default_value = 1.0
@@ -208,91 +208,73 @@ def build_skin_material(palette, features, name="HeadSkin"):
         nt.links.new(inv.outputs["Value"], mul.inputs[1])
         return mul.outputs["Value"]
 
-    def mix(base_socket, mask_socket, color, factor_scale=1.0):
+    def mul(a_socket, b_socket):
+        m = nt.nodes.new("ShaderNodeMath")
+        m.operation = "MULTIPLY"
+        nt.links.new(a_socket, m.inputs[0])
+        nt.links.new(b_socket, m.inputs[1])
+        return m.outputs["Value"]
+
+    def scale(socket, amount):
+        m = nt.nodes.new("ShaderNodeMath")
+        m.operation = "MULTIPLY"
+        m.use_clamp = True
+        nt.links.new(socket, m.inputs[0])
+        m.inputs[1].default_value = amount
+        return m.outputs["Value"]
+
+    def mix(base_socket, mask_socket, color):
         mx = nt.nodes.new("ShaderNodeMix")
         mx.data_type = "RGBA"
         mx.blend_type = "MIX"
-        nt.links.new(base_socket, mx.inputs[6])          # A
-        mx.inputs[7].default_value = hex_lin(color)      # B
-        if factor_scale != 1.0:
-            mul = nt.nodes.new("ShaderNodeMath")
-            mul.operation = "MULTIPLY"
-            mul.inputs[1].default_value = factor_scale
-            nt.links.new(mask_socket, mul.inputs[0])
-            nt.links.new(mul.outputs["Value"], mx.inputs[0])
-        else:
-            nt.links.new(mask_socket, mx.inputs[0])
+        nt.links.new(base_socket, mx.inputs[6])
+        mx.inputs[7].default_value = hex_lin(color)
+        nt.links.new(mask_socket, mx.inputs[0])
         return mx.outputs[2]
 
-    skin = hex_lin(palette.get("skin", "#DDB3A0"))
-    color = None
-
-    # blush: two soft patches either side of the nose, sitting on the cheekbones
-    for sign in (-1.0, 1.0):
-        cx = sign * features.get("blush_x", 0.26)
-        cz = features.get("blush_z", 0.40)
-        r = features.get("blush_r", 0.11)
+    def blob(center, radius):
+        """1.0 at `center`, 0 by `radius` away — soft and radial."""
         d = nt.nodes.new("ShaderNodeVectorMath")
         d.operation = "DISTANCE"
-        d.inputs[1].default_value = (cx, -0.09, cz)
+        d.inputs[1].default_value = center
         nt.links.new(coord.outputs["Object"], d.inputs[0])
-        near = ramp_map(d.outputs["Value"], r, r * 0.25)   # 1 at the centre
-        color = mix(color or ("SKIN",), near.outputs["Result"], palette.get("blush", "#D98C82"), 0.45) \
-            if color else None
-        if color is None:
-            # first pass: bake the skin colour into a mix node so later masks have a source
-            base = nt.nodes.new("ShaderNodeRGB")
-            base.outputs[0].default_value = skin
-            color = mix(base.outputs[0], near.outputs["Result"], palette.get("blush", "#D98C82"), 0.45)
+        return map_range(d.outputs["Value"], radius, radius * 0.15)
 
-    # lips: a forward patch between the right heights
-    lip_z = features.get("brow_z", 0.545) - 0.40
-    lips = band(sep.outputs["Z"], lip_z - features.get("lip_height", 0.055) * 0.5,
-                lip_z + features.get("lip_height", 0.055) * 0.5, 0.012)
-    front = ramp_map(sep.outputs["Y"], -0.02, -0.075)      # only the front of the face
-    both = nt.nodes.new("ShaderNodeMath")
-    both.operation = "MULTIPLY"
-    nt.links.new(lips, both.inputs[0])
-    nt.links.new(front.outputs["Result"], both.inputs[1])
-    color = mix(color, both.outputs["Value"], palette.get("lips", "#8E3A34"), 0.85)
+    # base colour is a node, so every mask has something to mix into
+    base = nt.nodes.new("ShaderNodeRGB")
+    base.outputs[0].default_value = hex_lin(palette.get("skin", "#DDB3A0"))
+    color = base.outputs[0]
 
-    # brows: two short horizontal bars
+    # --- blush: two soft patches on the cheekbones (sampled from the reference)
     for sign in (-1.0, 1.0):
-        bx = ramp_map(sep.outputs["X"], features.get("eye_x", 0.17) - 0.075,
-                      features.get("eye_x", 0.17) - 0.055)
-        bx2 = ramp_map(sep.outputs["X"], features.get("eye_x", 0.17) + 0.055,
-                       features.get("eye_x", 0.17) + 0.075)
-        if sign < 0:
-            side = bx
-        else:
-            side = bx2
-        zb = band(sep.outputs["Z"], features.get("brow_z", 0.545) - 0.012,
-                  features.get("brow_z", 0.545) + 0.012, 0.008)
-        m = nt.nodes.new("ShaderNodeMath")
-        m.operation = "MULTIPLY"
-        nt.links.new(zb, m.inputs[0])
-        nt.links.new(side.outputs["Result"], m.inputs[1])
-        m2 = nt.nodes.new("ShaderNodeMath")
-        m2.operation = "MULTIPLY"
-        nt.links.new(m.outputs["Value"], m2.inputs[0])
-        nt.links.new(front.outputs["Result"], m2.inputs[1])
-        color = mix(color, m2.outputs["Value"], palette.get("brows", "#4A342D"), 0.8)
+        near = blob((sign * features.get("blush_x", 0.26), -0.085,
+                     features.get("blush_z", 0.40)), features.get("blush_r", 0.11))
+        color = mix(color, scale(near, 0.45), palette.get("blush", "#D98C82"))
 
-    # eye line: a thin dark slit where the lash line sits
-    for _ in (0, 1):
-        pass
+    # --- only the front half of the head gets features
+    front = map_range(sep.outputs["Y"], -0.015, -0.065)
+
+    # --- lips: a horizontal patch, nudged onto the mouth
+    lip_z = features.get("brow_z", 0.545) - 0.40
+    h = features.get("lip_height", 0.055)
+    lips = band(sep.outputs["Z"], lip_z - h * 0.5, lip_z + h * 0.5, 0.010)
+    color = mix(color, scale(mul(lips, front), 0.9), palette.get("lips", "#8E3A34"))
+
+    # --- brows: two short bars above each eye
+    ex = features.get("eye_x", 0.17)
+    brow_z = features.get("brow_z", 0.545)
+    bh = features.get("brow_height", 0.028)
+    for lo, hi in ((-ex - 0.075, -ex + 0.062), (ex - 0.062, ex + 0.075)):
+        side = band(sep.outputs["X"], lo, hi, 0.012)
+        bar = band(sep.outputs["Z"], brow_z - bh * 0.5, brow_z + bh * 0.5, 0.010)
+        color = mix(color, scale(mul(mul(side, bar), front), 0.85),
+                    palette.get("brows", "#4A342D"))
+
+    # --- lash line: a thin dark slit under the brow
     eye_z = features.get("eye_z", 0.505)
-    eyes = band(sep.outputs["Z"], eye_z - 0.006, eye_z + 0.006, 0.006)
-    ex = band(sep.outputs["X"], 0.055, features.get("eye_x", 0.17) + 0.045, 0.01)
-    m3 = nt.nodes.new("ShaderNodeMath")
-    m3.operation = "MULTIPLY"
-    nt.links.new(eyes, m3.inputs[0])
-    nt.links.new(ex, m3.inputs[1])
-    m4 = nt.nodes.new("ShaderNodeMath")
-    m4.operation = "MULTIPLY"
-    nt.links.new(m3.outputs["Value"], m4.inputs[0])
-    nt.links.new(front.outputs["Result"], m4.inputs[1])
-    color = mix(color, m4.outputs["Value"], palette.get("eye", "#2A1D18"), 0.9)
+    lash = band(sep.outputs["Z"], eye_z - 0.007, eye_z + 0.007, 0.006)
+    span = band(sep.outputs["X"], 0.05, ex + 0.05, 0.012)
+    color = mix(color, scale(mul(mul(lash, span), front), 0.9), palette.get("eye", "#2A1D18"))
 
     nt.links.new(color, bsdf.inputs["Base Color"])
     return mat
