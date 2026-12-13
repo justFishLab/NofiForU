@@ -1,0 +1,56 @@
+---
+// Folder tree. Rendered as a string rather than a recursive component: the .astro
+// compiler emits a call to "Tree" for self-recursion, which has no module binding,
+// so recursion inside the template language is a dead end. The nodes are static, so
+// building the markup once is also cheaper.
+import { countAll, type FileNode, type DirNode } from '../lib/fleet';
+
+interface Props {
+  nodes: any[];
+  depth?: number;
+  base?: string;
+  current?: string;
+}
+const { nodes, depth = 0, base = '', current = '' } = Astro.props;
+
+const esc = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+const mark = (kind: string) =>
+  kind === 'image' ? '▣' : kind === 'model' ? '◆' : kind === 'video' ? '▶' : kind === 'html' ? '⬡' : '·';
+
+const href = (p: string) => `${base}/f/${p.split('/').map(encodeURIComponent).join('/')}/`;
+
+function renderDir(dir: any, d: number): string {
+  const kids: any[] = dir.children ?? [];
+  const dirs = kids.filter((k: any) => k.type === 'dir');
+  const files = kids.filter((k: any) => k.type === 'file');
+  const open = d < 2 ? ' open' : '';
+
+  const inner =
+    dirs.map((c: any) => renderDir(c, d + 1)).join('') +
+    files
+      .map((f: any) => {
+        const cur = f.path === current ? ' aria-current="page"' : '';
+        return (
+          `<li><a class="leaf" href="${esc(href(f.path))}"${cur} title="${esc(f.path)} · ${Math.round(f.bytes / 1024)} KB">` +
+          `<span class="leaf__dot" aria-hidden="true">${mark(f.kind)}</span>` +
+          `<span class="leaf__name">${esc(f.name)}</span></a></li>`
+        );
+      })
+      .join('');
+
+  const n = countAll(dir);
+  return (
+    `<li><details class="node${n === 0 ? ' node--empty' : ''}"${open}><summary>` +
+    `<span class="node__twist" aria-hidden="true">▸</span>` +
+    `<span class="node__name">${esc(dir.name)}<span class="slash">/</span></span>` +
+    `<span class="node__count num">${n || '·'}</span>` +
+    `</summary><ul>${inner}</ul></details></li>`
+  );
+}
+
+const html = nodes.map((n: any) => renderDir(n, depth)).join('');
+---
+
+<ul class="tree" set:html={html} />
