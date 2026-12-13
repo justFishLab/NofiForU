@@ -1,82 +1,106 @@
 ---
-// Real routes: /f/assets/characters/NofiForU/review_front.png opens the viewer.
-// getStaticPaths turns the manifest into one static page per file, so this is
-// still a plain static site — no server, no client-side routing.
+// Real routes: /f/assets/characters/NofiForU/review_front.png opens the frame.
 import Shell from '../../layouts/Shell.astro';
-import Viewer from '../../components/Viewer.astro';
-import { files, tree } from '../../lib/manifest.ts';
+import Frame from '../../components/Frame.astro';
+import RunList from '../../components/RunList.astro';
+import { files, tree, repoFor, resultsFor, byPath } from '../../lib/fleet';
 
 export function getStaticPaths() {
   return files.map((file) => {
     const parts = file.path.split('/');
-    return {
-      params: { path: parts.map((p) => encodeURIComponent(p)).join('/') },
-      props: { file },
-    };
+    return { params: { path: parts.map((p) => encodeURIComponent(p)).join('/') }, props: { file } };
   });
 }
 
 const BASE = (import.meta.env.PUBLIC_BASE ?? '').replace(/\/$/, '');
 const { file } = Astro.props;
-
 const parts = file.path.split('/');
+
 const crumbs = parts.map((p: string, i: number) => ({
-  label: i === parts.length - 1 ? p : p + '/',
-  href: '/' + parts.map(encodeURIComponent).slice(0, i + 1).join('/') + (i === parts.length - 1 ? '' : '/'),
+  label: i === parts.length - 1 ? p : `${p}/`,
+  href: `${BASE}/f/${parts.slice(0, i + 1).map(encodeURIComponent).join('/')}${i === parts.length - 1 ? '/' : '/'}`,
 }));
 
-const siblings = (() => {
-  const parentPath = parts.slice(0, -1).join('/');
-  const walk = (nodes: any[]): any[] => {
-    for (const n of nodes) {
-      if (n.type === 'dir') {
-        if (n.path === parentPath) return n.children.filter((c: any) => c.type === 'file');
-        const r = walk(n.children);
-        if (r.length) return r;
-      }
-    }
-    return [];
-  };
-  return walk(tree);
-})();
+const parentPath = parts.slice(0, -1).join('/');
+const parent = parentPath ? byPath(parentPath) : null;
+const siblings = parent && parent.type === 'dir' ? parent.children.filter((c: any) => c.type === 'file') : [];
 const idx = siblings.findIndex((s: any) => s.path === file.path);
 const prev = idx > 0 ? siblings[idx - 1] : null;
 const next = idx >= 0 && idx < siblings.length - 1 ? siblings[idx + 1] : null;
-const enc = (p: string) => BASE + '/f/' + p.split('/').map(encodeURIComponent).join('/') + '/';
+const enc = (p: string) => `${BASE}/f/${p.split('/').map(encodeURIComponent).join('/')}/`;
+
+// the run that most likely wrote this file
+const repo = repoFor(file.path);
+const runs = (repo?.runs ?? []).slice(0, 4);
+// everything from the same pipeline, minus what is already listed as a sibling
+const siblingPaths = new Set(siblings.filter((s: any) => s.kind === 'image' || s.kind === 'model').map((s: any) => s.path));
+const related = repo
+  ? resultsFor(repo.repo).filter((f) => f.path !== file.path && !siblingPaths.has(f.path)).slice(0, 8)
+  : [];
 ---
-<Shell needsModelViewer={true} title={file.name} crumbs={crumbs}>
-  <Viewer file={file} base={BASE} />
 
-  <div class="pager mono">
-    {prev ? <a href={enc(prev.path)}>← {prev.name}</a> : <span></span>}
-    <span class="count">{idx + 1} / {siblings.length} in this folder</span>
-    {next ? <a href={enc(next.path)}>{next.name} →</a> : <span></span>}
+<Shell needsModelViewer={true} title={file.name} crumbs={crumbs} current={file.path}>
+  <div class="grid gap-7 lg:grid-cols-[minmax(0,1fr)_286px]">
+    <div class="min-w-0">
+      <p class="eyebrow num">
+        {file.kind} · {Math.round(file.bytes / 1024)} KB
+        {repo ? ` · from ${repo.repo.split('/')[1]}` : ''}
+      </p>
+      <h1 class="display mb-4" style="font-size:clamp(19px,2vw,26px);max-width:none">{file.name}</h1>
+      <Frame file={file} base={BASE} tall={file.kind === 'model'} />
+
+      <nav class="mt-4 flex items-center gap-3 text-xs num text-mute" aria-label="pager">
+        {prev ? <a class="btn" href={enc(prev.path)}>prev · {prev.name}</a> : <span />}
+        <span class="mx-auto text-3xs">{idx + 1} / {siblings.length} in {parentPath || 'root'}</span>
+        {next ? <a class="btn" href={enc(next.path)}>next · {next.name}</a> : <span />}
+      </nav>
+    </div>
+
+    <aside class="min-w-0 border-l border-rule pl-5">
+      {repo && (
+        <section class="mb-6">
+          <p class="eyebrow">latest builds</p>
+          <a class="text-xs text-clay hover:text-signal" href={`${BASE}/runs/?repo=${encodeURIComponent(repo.repo)}`}>
+            {repo.repo}
+          </a>
+          <div class="mt-2"><RunList runs={runs} repo={repo.repo} compact={true} /></div>
+        </section>
+      )}
+
+      {related.length > 0 && (
+        <section>
+          <p class="eyebrow">same pipeline</p>
+          <div class="grid grid-cols-2 gap-2">
+            {related.map((f) => (
+              <a class="shot" href={enc(f.path)}>
+                {f.thumb && (
+                  <img src={`${BASE}/${f.thumb}`} width={f.thumb_w} height={f.thumb_h} loading="lazy" decoding="async" alt="" />
+                )}
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section class="mt-6">
+        <p class="eyebrow">same folder · {siblings.length}</p>
+        <div class="grid grid-cols-2 gap-2">
+          {siblings.filter((s: any) => s.kind === 'image' || s.kind === 'model').slice(0, 12).map((s: any) => (
+            <a class="shot" href={enc(s.path)} aria-current={s.path === file.path ? 'page' : undefined} title={s.name}>
+              {s.thumb ? (
+                <img src={`${BASE}/${s.thumb}`} width={s.thumb_w} height={s.thumb_h} loading="lazy" decoding="async" alt={s.name} />
+              ) : (
+                <div class="grid aspect-[4/3] place-items-center bg-sink text-mute/50">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+                    <path d="M12 2.6 21 7.5v9L12 21.4 3 16.5v-9z" />
+                    <path d="M3 7.5l9 5 9-5M12 12.5v8.9" />
+                  </svg>
+                </div>
+              )}
+            </a>
+          ))}
+        </div>
+      </section>
+    </aside>
   </div>
-
-  <h2 class="sub">same folder</h2>
-  <ul class="thumbgrid">
-    {siblings.filter((s: any) => s.kind === 'image' || s.kind === 'model').map((s: any) => (
-      <li>
-        <a href={enc(s.path)} aria-current={s.path === file.path ? 'page' : undefined}>
-          {s.thumb
-            ? <img src={`${BASE}/${s.thumb}`} width={s.thumb_w} height={s.thumb_h} loading="lazy" decoding="async" alt="" />
-            : s.kind === 'image'
-              ? <img src={`${BASE}/${s.path.split('/').map(encodeURIComponent).join('/')}`} loading="lazy" decoding="async" alt="" />
-              : <span class="kindbox mono">{s.kind}</span>}
-          <span class="cap mono">{s.name}</span>
-        </a>
-      </li>
-    ))}
-  </ul>
 </Shell>
-
-<script>
-  document.addEventListener('click', (ev) => {
-    const btn = (ev.target as HTMLElement)?.closest?.('.fullbtn');
-    if (!btn) return;
-    const viewer = btn.closest('.viewer');
-    if (!viewer) return;
-    if (document.fullscreenElement) document.exitFullscreen();
-    else (viewer as HTMLElement).requestFullscreen?.();
-  });
-</script>
