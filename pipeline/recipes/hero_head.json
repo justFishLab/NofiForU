@@ -18,7 +18,6 @@
     }
   },
   "head": {
-    "neck_length_m": 0.1,
     "subsurf": 1,
     "shape": {
       "width": 0.99,
@@ -59,7 +58,8 @@
       "eye_x": 0.17,
       "eye_r": 0.045
     },
-    "bake_size": 2048
+    "bake_size": 2048,
+    "cut_below_crown_m": 0.272
   },
   "rig": null,
   "assets": {
