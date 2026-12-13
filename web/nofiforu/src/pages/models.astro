@@ -1,27 +1,31 @@
 ---
 import Shell from '../layouts/Shell.astro';
-import Viewer from '../components/Viewer.astro';
-import { files } from '../lib/manifest.ts';
+import Frame from '../components/Frame.astro';
+import { files } from '../lib/fleet';
+
 const BASE = (import.meta.env.PUBLIC_BASE ?? '').replace(/\/$/, '');
 const models = files.filter((f) => f.kind === 'model');
-const vids = files.filter((f) => f.kind === 'video');
+const clips = files.filter((f) => f.kind === 'video');
 ---
-<Shell needsModelViewer={true} title="models" crumbs={[{ label: 'models', href: '/models' }]}>
-  <p class="lede">Rigged GLB files. Drag to orbit, scroll to zoom.</p>
+
+<Shell needsModelViewer={true} title="models" crumbs={[{ label: 'models', href: `${BASE}/models/` }]}>
+  <p class="eyebrow num">{models.length} glb · {clips.length} clips</p>
+  <h1 class="display">Rigged geometry</h1>
+  <p class="lede">Drag to orbit, scroll to zoom. Served uncompressed so the decoder never gets in the way.</p>
+
   {models.map((m) => (
-    <section style="margin:0 0 34px">
-      <h2 class="sub">{m.name}</h2>
-      <Viewer file={m} base={BASE} />
+    <section class="mb-7">
+      <Frame file={m} base={BASE} tall={true} />
     </section>
   ))}
-  {models.length === 0 && <p class="count">no models yet</p>}
+  {models.length === 0 && <p class="text-mute">no models yet</p>}
 
-  {vids.length > 0 && (
+  {clips.length > 0 && (
     <>
-      <h2 class="sub">video</h2>
-      {vids.map((v) => (
-        <section style="margin:0 0 34px">
-          <Viewer file={v} base={BASE} />
+      <h2 class="mb-3 mt-9 border-b border-rule pb-1.5 text-xs font-medium text-clay num">video</h2>
+      {clips.map((v) => (
+        <section class="mb-7">
+          <Frame file={v} base={BASE} />
         </section>
       ))}
     </>
