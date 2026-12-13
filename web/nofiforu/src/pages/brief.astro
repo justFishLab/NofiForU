@@ -1,0 +1,42 @@
+---
+// One screen, no interaction: what a monitor is for.
+import Shell from '../layouts/Shell.astro';
+import RunList from '../components/RunList.astro';
+import { fleet, activeRuns, latestRun, humanDuration, relative, stateOf } from '../lib/fleet';
+
+const BASE = (import.meta.env.PUBLIC_BASE ?? '').replace(/\/$/, '');
+const now = Date.now() / 1000;
+const active = activeRuns();
+const latest = latestRun();
+const rows = fleet.repos
+  .slice()
+  .sort((a, b) => (b.runs[0]?.created ?? 0) - (a.runs[0]?.created ?? 0))
+  .slice(0, 6);
+---
+
+<Shell title="brief" crumbs={[{ label: 'brief', href: `${BASE}/brief/` }]}>
+  <p class="eyebrow num">{fleet.account.login} · {fleet.repos.length} pipelines · synced {relative(Date.parse(fleet.generated) / 1000, now)}</p>
+  <h1 class="display">{active.length > 0 ? `${active.length} running` : 'Idle, nothing failing quietly'}</h1>
+
+  {latest && (
+    <p class="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xs text-mute num">
+      <span class="inline-flex items-center gap-1.5"><span class={`dot dot--${stateOf(latest.run)}`} />{latest.repo.split('/')[1]}</span>
+      <span>{latest.run.title || latest.run.workflow}</span>
+      <span>{humanDuration(latest.run.seconds)}</span>
+      <span>{relative(latest.run.created, now)}</span>
+    </p>
+  )}
+
+  <div class="mt-8 grid gap-6">
+    {rows.map((r) => (
+      <section>
+        <div class="mb-2 flex items-baseline gap-3">
+          <h2 class="text-title font-semibold tracking-[-0.02em]">{r.repo.split('/')[1]}</h2>
+          <span class="num text-2xs text-mute">{r.runs.length}</span>
+          {r.runs[0] && <span class={`dot dot--${stateOf(r.runs[0])} ml-auto`} />}
+        </div>
+        <RunList runs={r.runs.slice(0, 3)} repo={r.repo} />
+      </section>
+    ))}
+  </div>
+</Shell>
