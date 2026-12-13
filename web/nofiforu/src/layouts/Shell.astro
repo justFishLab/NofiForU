@@ -1,0 +1,63 @@
+---
+import '../styles/app.css';
+import { generated, countAll, tree } from '../lib/manifest.ts';
+
+const BASE = (import.meta.env.PUBLIC_BASE ?? '').replace(/\/$/, '');
+const totalFiles = tree.reduce((a: number, n: any) => a + countAll(n), 0);
+const { title = 'NofiForU', crumbs = [], needsModelViewer = false } = Astro.props;
+const BASE_V = BASE;
+// self-hosted, the same origin as the page: no CDN, no request unless a model is shown
+const MV_SRC = `${BASE_V}/vendor/model-viewer.min.js`;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} — NofiForU</title>
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%2314171C'/%3E%3Cpath d='M4 3h4l4 10H8L4 3z' fill='%23E6E9ED'/%3E%3C/svg%3E" />
+    {needsModelViewer && (
+      <>
+        {/* one module: it imports the decoder, registers the location on the class,
+            then imports model-viewer. Order matters — see the file's header. */}
+        <script type="module" src={`${BASE_V}/vendor/meshopt-setup.js`}></script>
+      </>
+    )}
+  </head>
+  <body>
+    <header class="top">
+      <h1><a href={`${BASE}/`} style="text-decoration:none">NofiForU</a></h1>
+      <span class="where mono">
+        <a href="https://github.com/justFishLab/NofiForU">justFishLab/NofiForU</a>
+      </span>
+      <nav class="mono nav">
+        <a href={`${BASE}/`}>folders</a>
+        <a href={`${BASE}/renders`}>renders</a>
+        <a href={`${BASE}/models`}>models</a>
+      </nav>
+      <span class="right mono">
+        <span>{totalFiles} files</span>
+        <span>{generated.replace('T', ' ').replace('Z', ' UTC')}</span>
+      </span>
+    </header>
+
+    {crumbs.length > 0 && (
+      <div class="crumbs mono">
+        {crumbs.map((c: any, i: number) => (
+          <>
+            {i > 0 && <span class="sep">/</span>}
+            <a href={`${BASE}${c.href}`}>{c.label}</a>
+          </>
+        ))}
+      </div>
+    )}
+
+    <main><slot /></main>
+
+    <footer>
+      <span class="mono">/data on 95.111.197.198:8443</span>
+      <span class="mono"><a href={`${BASE}/manifest.json`}>manifest.json</a></span>
+    </footer>
+  </body>
+</html>
