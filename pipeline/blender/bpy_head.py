@@ -188,236 +188,162 @@ def slice_head(mesh, cut_z, close_bottom=True):
 
 
 # ----------------------------------------------------------------- materials
-def build_skin_material(palette, geo, name="HeadSkin"):
+def _smoothstep(edge0, edge1, x):
+    if edge1 == edge0:
+        return 0.0 if x < edge0 else 1.0
+    t = min(1.0, max(0.0, (x - edge0) / (edge1 - edge0)))
+    return t * t * (3.0 - 2.0 * t)
+
+
+def _ellipse(x, y, cx, cy, rx, ry, feather=0.35):
+    """soft elliptical mask, 1 at the centre, 0 outside the (feathered) rim"""
+    dx = (x - cx) / max(1e-6, rx)
+    dy = (y - cy) / max(1e-6, ry)
+    d = math.sqrt(dx * dx + dy * dy)
+    return 1.0 - _smoothstep(1.0 - feather, 1.0, d)
+
+
+def paint_skin(mesh, palette, geo):
     """
-    Principled skin with the measured palette. Blush, lips, brows and the lash line are
-    masks driven by the vertex position (Object coordinates, in metres, origin at the
-    feet) so they need no UV unwrap and survive subdivision. All positions come from
-    read_geometry(), never from constants.
-    """
-    import bpy
+    Per-vertex albedo, in metres, from the measured geometry.
 
-    H = geo["H"]
-    mat = bpy.data.materials.new(name)
-    mat.use_nodes = True
-    nt = mat.node_tree
-    for n in list(nt.nodes):
-        nt.nodes.remove(n)
-
-    out = nt.nodes.new("ShaderNodeOutputMaterial")
-    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    bsdf.inputs["Roughness"].default_value = 0.58
-    bsdf.inputs["Specular IOR Level"].default_value = 0.32
-    if "Subsurface Weight" in bsdf.inputs:
-        bsdf.inputs["Subsurface Weight"].default_value = 0.14
-        bsdf.inputs["Subsurface Radius"].default_value = (0.9, 0.35, 0.25)
-        if "Subsurface Scale" in bsdf.inputs:
-            bsdf.inputs["Subsurface Scale"].default_value = 0.008
-    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
-
-    coord = nt.nodes.new("ShaderNodeTexCoord")
-    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-    nt.links.new(coord.outputs["Object"], sep.inputs["Vector"])
-
-    def map_range(socket, lo, hi):
-        m = nt.nodes.new("ShaderNodeMapRange")
-        m.clamp = True
-        m.inputs["From Min"].default_value = lo
-        m.inputs["From Max"].default_value = hi
-        nt.links.new(socket, m.inputs["Value"])
-        return m.outputs["Result"]
-
-    def band(socket, lo, hi, feather):
-        a = map_range(socket, lo - feather, lo)
-        b = map_range(socket, hi, hi + feather)
-        inv = nt.nodes.new("ShaderNodeMath")
-        inv.operation = "SUBTRACT"
-        inv.inputs[0].default_value = 1.0
-        nt.links.new(b, inv.inputs[1])
-        mul_ = nt.nodes.new("ShaderNodeMath")
-        mul_.operation = "MULTIPLY"
-        nt.links.new(a, mul_.inputs[0])
-        nt.links.new(inv.outputs["Value"], mul_.inputs[1])
-        return mul_.outputs["Value"]
-
-    def mul(a_socket, b_socket):
-        m = nt.nodes.new("ShaderNodeMath")
-        m.operation = "MULTIPLY"
-        nt.links.new(a_socket, m.inputs[0])
-        nt.links.new(b_socket, m.inputs[1])
-        return m.outputs["Value"]
-
-    def scale(socket, amount):
-        m = nt.nodes.new("ShaderNodeMath")
-        m.operation = "MULTIPLY"
-        m.use_clamp = True
-        nt.links.new(socket, m.inputs[0])
-        m.inputs[1].default_value = amount
-        return m.outputs["Value"]
-
-    def mix(base_socket, mask_socket, color):
-        mx = nt.nodes.new("ShaderNodeMix")
-        mx.data_type = "RGBA"
-        mx.blend_type = "MIX"
-        nt.links.new(base_socket, mx.inputs[6])
-        mx.inputs[7].default_value = hex_lin(color)
-        nt.links.new(mask_socket, mx.inputs[0])
-        return mx.outputs[2]
-
-    def blob(center, radius):
-        d = nt.nodes.new("ShaderNodeVectorMath")
-        d.operation = "DISTANCE"
-        d.inputs[1].default_value = center
-        nt.links.new(coord.outputs["Object"], d.inputs[0])
-        return map_range(d.outputs["Value"], radius, radius * 0.1)
-
-    base = nt.nodes.new("ShaderNodeRGB")
-    base.outputs[0].default_value = hex_lin(palette.get("skin", "#DDB3A0"))
-    color = base.outputs[0]
-
-    # only the front of the head carries features; the back stays skin
-    front = map_range(sep.outputs["Y"], geo["nose_y"] + 0.55 * geo["halfw"],
-                      geo["nose_y"] + 0.20 * geo["halfw"])
-
-    # blush on the cheekbones
-    for sign in (-1.0, 1.0):
-        near = blob((sign * geo["blush_x"], geo["nose_y"] + 0.35 * geo["halfw"], geo["blush_z"]),
-                    0.55 * geo["halfw"])
-        color = mix(color, scale(mul(near, front), 0.38), palette.get("blush", "#D98C82"))
-
-    # lips
-    lip_h = 0.085 * H
-    lips = band(sep.outputs["Z"], geo["lips_z"] - lip_h * 0.5,
-                geo["lips_z"] + lip_h * 0.5, 0.012 * H)
-    lip_x = band(sep.outputs["X"], -0.30 * geo["halfw"], 0.30 * geo["halfw"], 0.06 * geo["halfw"])
-    color = mix(color, scale(mul(mul(lips, lip_x), front), 0.85), palette.get("lips", "#8E3A34"))
-
-    # brows: short bars, one per eye
-    brow_h = 0.045 * H
-    for lo, hi in ((-geo["eye_x"] - 0.28 * geo["halfw"], -geo["eye_x"] + 0.26 * geo["halfw"]),
-                   (geo["eye_x"] - 0.26 * geo["halfw"], geo["eye_x"] + 0.28 * geo["halfw"])):
-        side = band(sep.outputs["X"], lo, hi, 0.05 * geo["halfw"])
-        bar = band(sep.outputs["Z"], geo["brow_z"] - brow_h * 0.5,
-                   geo["brow_z"] + brow_h * 0.5, 0.015 * H)
-        color = mix(color, scale(mul(mul(side, bar), front), 0.75),
-                    palette.get("brows", "#4A342D"))
-
-    # lash line, thin and only under each brow
-    lash = band(sep.outputs["Z"], geo["eye_z"] - 0.012 * H, geo["eye_z"] + 0.012 * H, 0.008 * H)
-    for lo, hi in ((-geo["eye_x"] - 0.22 * geo["halfw"], -geo["eye_x"] + 0.22 * geo["halfw"]),
-                   (geo["eye_x"] - 0.22 * geo["halfw"], geo["eye_x"] + 0.22 * geo["halfw"])):
-        side = band(sep.outputs["X"], lo, hi, 0.04 * geo["halfw"])
-        color = mix(color, scale(mul(mul(lash, side), front), 0.55),
-                    palette.get("eye", "#2A1D18"))
-
-    nt.links.new(color, bsdf.inputs["Base Color"])
-    return mat
-
-
-
-def bake_albedo(mesh, out, size=2048):
-    """
-    glTF only carries a base-colour factor and textures, so a node-driven skin exports
-    as flat grey. Bake the procedural material into an image first: the GLB then has
-    the actual colour, and the web viewer shows what the review shows.
+    Vertex colours instead of a baked texture: no UV unwrap to overlap, no image to keep
+    in sync, and they survive the GLB round trip so the web viewer matches the render.
     """
     import bpy
 
-    bpy.ops.object.select_all(action="DESELECT")
-    mesh.select_set(True)
-    bpy.context.view_layer.objects.active = mesh
-    bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.015)
-    bpy.ops.object.mode_set(mode="OBJECT")
+    H, halfw = geo["H"], geo["halfw"]
+    skin = hex_lin(palette.get("skin", "#DDB3A0"))[:3]
+    blush = hex_lin(palette.get("blush", "#D98C82"))[:3]
+    lips = hex_lin(palette.get("lips", "#8E3A34"))[:3]
+    brows = hex_lin(palette.get("brows", "#4A342D"))[:3]
+    iris = hex_lin(palette.get("eye", "#2A1D18"))[:3]
 
-    img = bpy.data.images.new("head_albedo", size, size, alpha=False)
-    mat = mesh.data.materials[0]
-    nt = mat.node_tree
-    tex = nt.nodes.new("ShaderNodeTexImage")
-    tex.image = img
-    tex.select = True
-    nt.nodes.active = tex
+    me = mesh.data
+    layer = me.color_attributes.new(name="Col", type="FLOAT_COLOR", domain="POINT")
 
-    sc = bpy.context.scene
-    sc.render.engine = "CYCLES"
-    sc.cycles.device = "CPU"
-    sc.cycles.samples = 4
-    sc.cycles.bake_type = "DIFFUSE"
-    bpy.ops.object.bake(type="DIFFUSE", pass_filter={"COLOR"}, use_clear=True, margin=8)
+    front_lo = geo["nose_y"] + 0.50 * halfw     # behind this the face is not visible
+    front_hi = geo["nose_y"] + 0.15 * halfw
 
-    path = os.path.join(out, "head_albedo.png")
-    img.filepath_raw = path
-    img.file_format = "PNG"
-    img.save()
-    print("[ok] baked albedo ->", path, os.path.getsize(path), "bytes")
-    return path, img
+    lip_w = 0.26 * halfw
+    lip_h = 0.030 * H
+    brow_w = 0.30 * halfw
+    brow_h = 0.014 * H
+    eye_w = 0.26 * halfw
+    eye_h = 0.020 * H
+
+    for i, v in enumerate(me.vertices):
+        x, y, z = v.co
+        c = list(skin)
+        face = 1.0 - _smoothstep(front_lo, front_hi, y)   # 1 on the front of the head
+
+        # blush on both cheekbones
+        for sign in (-1.0, 1.0):
+            m = _ellipse(x * sign, z, geo["blush_x"], geo["blush_z"], 0.42 * halfw, 0.10 * H) * face
+            a = 0.40 * m
+            c = [c[k] * (1 - a) + blush[k] * a for k in range(3)]
+
+        # lips
+        m = _ellipse(x, z, 0.0, geo["lips_z"], lip_w, lip_h, 0.45) * face
+        a = 0.80 * m
+        c = [c[k] * (1 - a) + lips[k] * a for k in range(3)]
+
+        for sign in (-1.0, 1.0):
+            # brow
+            m = _ellipse(x * sign, z, geo["eye_x"], geo["brow_z"], brow_w, brow_h, 0.55) * face
+            a = 0.65 * m
+            c = [c[k] * (1 - a) + brows[k] * a for k in range(3)]
+            # lash line under the brow
+            m = _ellipse(x * sign, z, geo["eye_x"], geo["eye_z"], eye_w, eye_h, 0.6) * face
+            a = 0.70 * m
+            c = [c[k] * (1 - a) + iris[k] * a for k in range(3)]
+
+        layer.data[i].color = (c[0], c[1], c[2], 1.0)
+
+    me.update()
+    print("[ok] painted", len(me.vertices), "vertices")
+    return layer.name
 
 
-def shaded_material(img, name="HeadBaked"):
-    """One Principled node reading the baked texture: survives the GLB round trip."""
+def skin_material(layer_name, palette, name="HeadSkin"):
+    """Principled skin reading the vertex colour layer: exports as COLOR_0 in the GLB."""
     import bpy
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     nt = mat.node_tree
     bsdf = nt.nodes["Principled BSDF"]
-    bsdf.inputs["Roughness"].default_value = 0.58
+    bsdf.inputs["Roughness"].default_value = 0.55
     bsdf.inputs["Specular IOR Level"].default_value = 0.30
     if "Subsurface Weight" in bsdf.inputs:
-        bsdf.inputs["Subsurface Weight"].default_value = 0.10
+        bsdf.inputs["Subsurface Weight"].default_value = 0.12
+        bsdf.inputs["Subsurface Radius"].default_value = (0.9, 0.35, 0.25)
         if "Subsurface Scale" in bsdf.inputs:
-            bsdf.inputs["Subsurface Scale"].default_value = 0.006
-    tex = nt.nodes.new("ShaderNodeTexImage")
-    tex.image = img
-    nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+            bsdf.inputs["Subsurface Scale"].default_value = 0.007
+    attr = nt.nodes.new("ShaderNodeVertexColor")
+    attr.layer_name = layer_name
+    nt.links.new(attr.outputs["Color"], bsdf.inputs["Base Color"])
     return mat
 
 
+def find_eye_socket(mesh, geo):
+    """Raycast down the front of the face: the deepest hit above the nose is the socket."""
+    from mathutils import Vector
+
+    best = None
+    x0 = 0.40 * geo["halfw"]
+    for xf in (0.32, 0.36, 0.40, 0.44, 0.48):
+        for zf in [geo["nose_z"] + 0.10 * geo["H"] + i * 0.012 * geo["H"] for i in range(-6, 10)]:
+            origin = Vector((xf * geo["halfw"], geo["nose_y"] - 0.12, zf))
+            hit, loc, normal, _ = mesh.ray_cast(origin, Vector((0.0, 1.0, 0.0)))
+            if not hit:
+                continue
+            depth = loc.y
+            if best is None or depth > best[1]:
+                best = (loc.copy(), depth)
+    if best is None:
+        return geo["eye_x"], geo["eye_z"]
+    print("[geo] socket at", [round(v, 4) for v in best[0]])
+    return abs(best[0].x), best[0].z
+
+
 def add_eyes(mesh, geo):
-    """
-    Without eyeballs the sockets read as black holes. Each ball is placed by raycasting
-    the socket from the front, then pushed slightly back so the lids sit over it.
-    """
+    """Two spheres in the sockets: without them the sockets read as black holes."""
     import bpy
     from mathutils import Vector
 
-    R = 0.0125
-    eyes = []
+    eye_x, eye_z = find_eye_socket(mesh, geo)
+    R = 0.0125 * (geo["H"] / 0.234)     # scales with the head, 12.5 mm on this build
+    made = []
     for sign in (-1.0, 1.0):
-        origin = Vector((sign * geo["eye_x"], geo["nose_y"] - 0.12, geo["eye_z"]))
-        ok, loc, normal, _ = mesh.closest_point_on_mesh(origin)
-        centre = (loc + Vector((0.0, R * 0.55, 0.0))) if ok else origin
+        origin = Vector((sign * eye_x, geo["nose_y"] - 0.15, eye_z))
+        hit, loc, _, _ = mesh.ray_cast(origin, Vector((0.0, 1.0, 0.0)))
+        centre = (loc + Vector((0.0, R * 0.62, 0.0))) if hit else origin
 
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=R, segments=24, ring_count=16,
-                                             location=centre)
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=R, segments=28, ring_count=18, location=centre)
         ball = bpy.context.object
         ball.name = f"eye_{'L' if sign < 0 else 'R'}"
+        bpy.ops.object.shade_smooth()
+        m = bpy.data.materials.new(f"Eye{'L' if sign < 0 else 'R'}")
+        m.use_nodes = True
+        m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = hex_lin("#F2EDE8")
+        m.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.22
+        ball.data.materials.append(m)
+        made.append(ball)
 
-        mat = bpy.data.materials.new(f"Eye{'L' if sign < 0 else 'R'}")
-        mat.use_nodes = True
-        bsdf = mat.node_tree.nodes["Principled BSDF"]
-        bsdf.inputs["Base Color"].default_value = hex_lin("#EFE7E2")
-        bsdf.inputs["Roughness"].default_value = 0.25
-        ball.data.materials.append(mat)
-
-        # iris + pupil: two flattened discs sitting on the front of the ball
-        for radius, colour, offset in ((R * 0.52, "#3B2A22", R * 0.93),
-                                       (R * 0.24, "#1B1310", R * 0.965)):
+        for radius, colour, front in ((R * 0.55, "#4A3226", 0.90), (R * 0.26, "#160F0C", 0.96)):
             bpy.ops.mesh.primitive_uv_sphere_add(radius=radius, segments=20, ring_count=12,
-                                                 location=(centre.x, centre.y - offset, centre.z))
-            disc = bpy.context.object
-            disc.name = f"iris_{radius:.3f}"
-            disc.scale.y = 0.35
-            dm = bpy.data.materials.new(f"iris_{colour}")
-            dm.use_nodes = True
-            dbsdf = dm.node_tree.nodes["Principled BSDF"]
-            dbsdf.inputs["Base Color"].default_value = hex_lin(colour)
-            dbsdf.inputs["Roughness"].default_value = 0.18
-            disc.data.materials.append(dm)
-            eyes.append(disc)
-        eyes.append(ball)
-    print(f"[ok] eyes: {len(eyes)} objects")
-    return eyes
+                                                 location=(centre.x, centre.y - R * front, centre.z))
+            ir = bpy.context.object
+            ir.scale.y = 0.32
+            bpy.ops.object.shade_smooth()
+            im = bpy.data.materials.new(f"iris_{colour}")
+            im.use_nodes = True
+            im.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = hex_lin(colour)
+            im.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.15
+            ir.data.materials.append(im)
+            made.append(ir)
+    print(f"[ok] eyes: {len(made)} objects at z={eye_z:.3f}")
+    return made
 
 
 # -------------------------------------------------------------------- stages
@@ -475,23 +401,20 @@ def stage_head(recipe, out):
     # 4. skin — feature positions are measured from the mesh, not from constants
     palette = recipe.get("head", {}).get("palette", {})
     geo = read_geometry(mesh)
-    mesh.data.materials.clear()
-    mesh.data.materials.append(build_skin_material(palette, geo))
+    # eyes are placed before painting so the lash line can use the real socket position
+    eye_pos = add_eyes(mesh, geo)
+    geo["eye_x"], geo["eye_z"] = abs(eye_pos[0].location.x), eye_pos[0].location.z
 
-    # 5. bake the procedural skin so the colour survives the GLB
-    os.makedirs(out, exist_ok=True)
-    _, albedo = bake_albedo(mesh, out, int(recipe.get("head", {}).get("bake_size", 2048)))
+    layer = paint_skin(mesh, palette, geo)
     mesh.data.materials.clear()
-    mesh.data.materials.append(shaded_material(albedo))
-
-    # 6. eyes
-    add_eyes(mesh, geo)
+    mesh.data.materials.append(skin_material(layer, palette))
 
     glb = os.path.join(out, "head.glb")
     bpy.ops.object.select_all(action="SELECT")
-    bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", use_selection=True,
-                              export_apply=True, export_image_format="AUTO",
-                              export_yup=True)
+    props = {p.identifier for p in bpy.types.EXPORT_SCENE_OT_gltf.bl_rna.properties}
+    kwargs = dict(filepath=glb, export_format="GLB", use_selection=True, export_apply=True,
+                  export_yup=True, export_vertex_color="ACTIVE", export_all_vertex_colors=True)
+    bpy.ops.export_scene.gltf(**{k: v for k, v in kwargs.items() if k in props})
 
     meta = {
         "stage": "head",
@@ -536,9 +459,9 @@ def scene_setup(recipe, transparent=False):
 
     # soft three-point light: a face is judged by its shading gradient, not by flat fill
     for name, loc, energy, size in (
-        ("key", (0.55, -0.75, 0.55), 12, 0.45),
-        ("fill", (-0.7, -0.55, 0.15), 4, 0.8),
-        ("rim", (0.0, 0.8, 0.5), 7, 0.6),
+        ("key", (0.55, -0.75, 0.55), 26, 0.45),
+        ("fill", (-0.7, -0.55, 0.15), 9, 0.8),
+        ("rim", (0.0, 0.8, 0.5), 12, 0.6),
     ):
         bpy.ops.object.light_add(type="AREA", location=loc)
         lt = bpy.context.object
