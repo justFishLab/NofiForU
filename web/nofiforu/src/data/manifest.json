@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-13T17:52:41Z",
+ "generated": "2026-12-13T18:14:45Z",
  "host": "95.111.197.198:8443",
  "tree": [
   {
@@ -47,7 +47,9 @@
          "type": "file",
          "kind": "image",
          "bytes": 812820,
-         "mtime": 1797182002
+         "mtime": 1797182002,
+         "thumb": "thumbs/assets__characters__NofiForU__review_front.png.webp",
+         "thumb_bytes": 2758
         }
        ]
       }
@@ -93,7 +95,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 634019,
-             "mtime": 1797176091
+             "mtime": 1797176091,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__25d__depth16.png.webp",
+             "thumb_bytes": 534
             },
             {
              "name": "depth_preview.png",
@@ -101,7 +105,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 63451,
-             "mtime": 1797176092
+             "mtime": 1797176092,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__25d__depth_preview.png.webp",
+             "thumb_bytes": 1904
             },
             {
              "name": "layer_0.png",
@@ -109,7 +115,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1235677,
-             "mtime": 1797176093
+             "mtime": 1797176093,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__25d__layer_0.png.webp",
+             "thumb_bytes": 2692
             },
             {
              "name": "layer_1.png",
@@ -117,7 +125,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1266781,
-             "mtime": 1797176093
+             "mtime": 1797176093,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__25d__layer_1.png.webp",
+             "thumb_bytes": 3640
             },
             {
              "name": "layer_2.png",
@@ -125,7 +135,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1265732,
-             "mtime": 1797176094
+             "mtime": 1797176094,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__25d__layer_2.png.webp",
+             "thumb_bytes": 2860
             },
             {
              "name": "layer_3.png",
@@ -133,7 +145,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1278924,
-             "mtime": 1797176094
+             "mtime": 1797176094,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__25d__layer_3.png.webp",
+             "thumb_bytes": 3650
             },
             {
              "name": "manifest.json",
@@ -149,7 +163,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 52664,
-             "mtime": 1797176092
+             "mtime": 1797176092,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__25d__normal_preview.png.webp",
+             "thumb_bytes": 972
             },
             {
              "name": "plate.png",
@@ -157,7 +173,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1091290,
-             "mtime": 1797176092
+             "mtime": 1797176092,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__25d__plate.png.webp",
+             "thumb_bytes": 2692
             }
            ]
           },
@@ -180,7 +198,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 634019,
-             "mtime": 1797176102
+             "mtime": 1797176102,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__25d_web__depth16.png.webp",
+             "thumb_bytes": 534
             },
             {
              "name": "depth_preview.png",
@@ -188,7 +208,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 63451,
-             "mtime": 1797176103
+             "mtime": 1797176103,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__25d_web__depth_preview.png.webp",
+             "thumb_bytes": 1904
             },
             {
              "name": "layer_0.png",
@@ -196,7 +218,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1235677,
-             "mtime": 1797176104
+             "mtime": 1797176104,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__25d_web__layer_0.png.webp",
+             "thumb_bytes": 2692
             },
             {
              "name": "layer_1.png",
@@ -204,7 +228,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1266781,
-             "mtime": 1797176104
+             "mtime": 1797176104,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__25d_web__layer_1.png.webp",
+             "thumb_bytes": 3640
             },
             {
              "name": "layer_2.png",
@@ -212,7 +238,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1265732,
-             "mtime": 1797176105
+             "mtime": 1797176105,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__25d_web__layer_2.png.webp",
+             "thumb_bytes": 2860
             },
             {
              "name": "layer_3.png",
@@ -220,7 +248,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1278924,
-             "mtime": 1797176105
+             "mtime": 1797176105,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__25d_web__layer_3.png.webp",
+             "thumb_bytes": 3650
             },
             {
              "name": "manifest.json",
@@ -236,7 +266,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 52664,
-             "mtime": 1797176103
+             "mtime": 1797176103,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__25d_web__normal_preview.png.webp",
+             "thumb_bytes": 972
             },
             {
              "name": "plate.png",
@@ -244,7 +276,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1091290,
-             "mtime": 1797176103
+             "mtime": 1797176103,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__25d_web__plate.png.webp",
+             "thumb_bytes": 2692
             }
            ]
           },
@@ -259,7 +293,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 585339,
-             "mtime": 1797176749
+             "mtime": 1797176749,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__mpi__depth16.png.webp",
+             "thumb_bytes": 522
             },
             {
              "name": "depth8.png",
@@ -267,7 +303,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 66583,
-             "mtime": 1797176749
+             "mtime": 1797176749,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__mpi__depth8.png.webp",
+             "thumb_bytes": 1678
             },
             {
              "name": "manifest.json",
@@ -283,7 +321,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1235677,
-             "mtime": 1797176750
+             "mtime": 1797176750,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__mpi__plane_00.png.webp",
+             "thumb_bytes": 2692
             },
             {
              "name": "plane_01.png",
@@ -291,7 +331,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1304651,
-             "mtime": 1797176751
+             "mtime": 1797176751,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__mpi__plane_01.png.webp",
+             "thumb_bytes": 3112
             },
             {
              "name": "plane_02.png",
@@ -299,7 +341,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1292576,
-             "mtime": 1797176754
+             "mtime": 1797176754,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__mpi__plane_02.png.webp",
+             "thumb_bytes": 4412
             },
             {
              "name": "plane_03.png",
@@ -307,7 +351,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1240102,
-             "mtime": 1797176756
+             "mtime": 1797176756,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__mpi__plane_03.png.webp",
+             "thumb_bytes": 1484
             },
             {
              "name": "plane_04.png",
@@ -315,7 +361,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1238629,
-             "mtime": 1797176757
+             "mtime": 1797176757,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__mpi__plane_04.png.webp",
+             "thumb_bytes": 964
             },
             {
              "name": "plane_05.png",
@@ -323,7 +371,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1238237,
-             "mtime": 1797176758
+             "mtime": 1797176758,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__mpi__plane_05.png.webp",
+             "thumb_bytes": 974
             },
             {
              "name": "plane_06.png",
@@ -331,7 +381,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1237909,
-             "mtime": 1797176759
+             "mtime": 1797176759,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__mpi__plane_06.png.webp",
+             "thumb_bytes": 894
             },
             {
              "name": "plane_07.png",
@@ -339,7 +391,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1237615,
-             "mtime": 1797176759
+             "mtime": 1797176759,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__mpi__plane_07.png.webp",
+             "thumb_bytes": 820
             },
             {
              "name": "plane_08.png",
@@ -347,7 +401,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1237463,
-             "mtime": 1797176760
+             "mtime": 1797176760,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__mpi__plane_08.png.webp",
+             "thumb_bytes": 926
             },
             {
              "name": "plane_09.png",
@@ -355,7 +411,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1237367,
-             "mtime": 1797176761
+             "mtime": 1797176761,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__mpi__plane_09.png.webp",
+             "thumb_bytes": 846
             },
             {
              "name": "plane_10.png",
@@ -363,7 +421,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1237256,
-             "mtime": 1797176762
+             "mtime": 1797176762,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__mpi__plane_10.png.webp",
+             "thumb_bytes": 832
             },
             {
              "name": "plane_11.png",
@@ -371,7 +431,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1237139,
-             "mtime": 1797176763
+             "mtime": 1797176763,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__mpi__plane_11.png.webp",
+             "thumb_bytes": 650
             },
             {
              "name": "plate.png",
@@ -379,7 +441,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1091290,
-             "mtime": 1797176750
+             "mtime": 1797176750,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__mpi__plate.png.webp",
+             "thumb_bytes": 2692
             },
             {
              "name": "recomposite.png",
@@ -387,7 +451,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1091290,
-             "mtime": 1797176763
+             "mtime": 1797176763,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__mpi__recomposite.png.webp",
+             "thumb_bytes": 2692
             },
             {
              "name": "scene.html",
@@ -410,7 +476,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 683471,
-             "mtime": 1797176766
+             "mtime": 1797176766,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__mpi_scene__depth16.png.webp",
+             "thumb_bytes": 942
             },
             {
              "name": "depth8.png",
@@ -418,7 +486,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 91584,
-             "mtime": 1797176765
+             "mtime": 1797176765,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__mpi_scene__depth8.png.webp",
+             "thumb_bytes": 1488
             },
             {
              "name": "manifest.json",
@@ -434,7 +504,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1929170,
-             "mtime": 1797176767
+             "mtime": 1797176767,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__mpi_scene__plane_00.png.webp",
+             "thumb_bytes": 9234
             },
             {
              "name": "plane_01.png",
@@ -442,7 +514,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1996863,
-             "mtime": 1797176768
+             "mtime": 1797176768,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__mpi_scene__plane_01.png.webp",
+             "thumb_bytes": 6300
             },
             {
              "name": "plane_02.png",
@@ -450,7 +524,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1980672,
-             "mtime": 1797176770
+             "mtime": 1797176770,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__mpi_scene__plane_02.png.webp",
+             "thumb_bytes": 4548
             },
             {
              "name": "plane_03.png",
@@ -458,7 +534,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1953785,
-             "mtime": 1797176772
+             "mtime": 1797176772,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__mpi_scene__plane_03.png.webp",
+             "thumb_bytes": 2482
             },
             {
              "name": "plane_04.png",
@@ -466,7 +544,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1950520,
-             "mtime": 1797176774
+             "mtime": 1797176774,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__mpi_scene__plane_04.png.webp",
+             "thumb_bytes": 2190
             },
             {
              "name": "plane_05.png",
@@ -474,7 +554,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1957420,
-             "mtime": 1797176775
+             "mtime": 1797176775,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__mpi_scene__plane_05.png.webp",
+             "thumb_bytes": 2144
             },
             {
              "name": "plane_06.png",
@@ -482,7 +564,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1971147,
-             "mtime": 1797176777
+             "mtime": 1797176777,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__mpi_scene__plane_06.png.webp",
+             "thumb_bytes": 2596
             },
             {
              "name": "plane_07.png",
@@ -490,7 +574,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1983016,
-             "mtime": 1797176779
+             "mtime": 1797176779,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__mpi_scene__plane_07.png.webp",
+             "thumb_bytes": 2898
             },
             {
              "name": "plane_08.png",
@@ -498,7 +584,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1981416,
-             "mtime": 1797176781
+             "mtime": 1797176781,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__mpi_scene__plane_08.png.webp",
+             "thumb_bytes": 2700
             },
             {
              "name": "plane_09.png",
@@ -506,7 +594,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1977155,
-             "mtime": 1797176783
+             "mtime": 1797176783,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__mpi_scene__plane_09.png.webp",
+             "thumb_bytes": 2786
             },
             {
              "name": "plane_10.png",
@@ -514,7 +604,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1971441,
-             "mtime": 1797176785
+             "mtime": 1797176785,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__mpi_scene__plane_10.png.webp",
+             "thumb_bytes": 2586
             },
             {
              "name": "plane_11.png",
@@ -522,7 +614,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1967074,
-             "mtime": 1797176787
+             "mtime": 1797176787,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__mpi_scene__plane_11.png.webp",
+             "thumb_bytes": 2668
             },
             {
              "name": "plane_12.png",
@@ -530,7 +624,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1959425,
-             "mtime": 1797176788
+             "mtime": 1797176788,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__mpi_scene__plane_12.png.webp",
+             "thumb_bytes": 2640
             },
             {
              "name": "plane_13.png",
@@ -538,7 +634,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1951256,
-             "mtime": 1797176790
+             "mtime": 1797176790,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__mpi_scene__plane_13.png.webp",
+             "thumb_bytes": 2936
             },
             {
              "name": "plate.png",
@@ -546,7 +644,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1715842,
-             "mtime": 1797176766
+             "mtime": 1797176766,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__mpi_scene__plate.png.webp",
+             "thumb_bytes": 9234
             },
             {
              "name": "recomposite.png",
@@ -554,7 +654,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 1715842,
-             "mtime": 1797176791
+             "mtime": 1797176791,
+             "thumb": "thumbs/assets__references__workspace_prev__assets__mpi_scene__recomposite.png.webp",
+             "thumb_bytes": 9234
             },
             {
              "name": "scene.html",
@@ -590,7 +692,9 @@
                "type": "file",
                "kind": "image",
                "bytes": 1235677,
-               "mtime": 1797176903
+               "mtime": 1797176903,
+               "thumb": "thumbs/assets__references__workspace_prev__assets__rig__layers__bg.png.webp",
+               "thumb_bytes": 2692
               },
               {
                "name": "head.png",
@@ -598,7 +702,9 @@
                "type": "file",
                "kind": "image",
                "bytes": 1246091,
-               "mtime": 1797176902
+               "mtime": 1797176902,
+               "thumb": "thumbs/assets__references__workspace_prev__assets__rig__layers__head.png.webp",
+               "thumb_bytes": 2042
               },
               {
                "name": "torso.png",
@@ -606,7 +712,9 @@
                "type": "file",
                "kind": "image",
                "bytes": 1250876,
-               "mtime": 1797176903
+               "mtime": 1797176903,
+               "thumb": "thumbs/assets__references__workspace_prev__assets__rig__layers__torso.png.webp",
+               "thumb_bytes": 2974
               }
              ]
             },
@@ -642,7 +750,9 @@
            "type": "file",
            "kind": "image",
            "bytes": 497838,
-           "mtime": 1797177410
+           "mtime": 1797177410,
+           "thumb": "thumbs/assets__references__workspace_prev__assets__char_cut.png.webp",
+           "thumb_bytes": 4172
           },
           {
            "name": "char_front.png",
@@ -650,7 +760,9 @@
            "type": "file",
            "kind": "image",
            "bytes": 1015106,
-           "mtime": 1797177316
+           "mtime": 1797177316,
+           "thumb": "thumbs/assets__references__workspace_prev__assets__char_front.png.webp",
+           "thumb_bytes": 3570
           },
           {
            "name": "char_idle.mp4",
@@ -666,7 +778,9 @@
            "type": "file",
            "kind": "image",
            "bytes": 1364285,
-           "mtime": 1797175927
+           "mtime": 1797175927,
+           "thumb": "thumbs/assets__references__workspace_prev__assets__demo_bust.png.webp",
+           "thumb_bytes": 2692
           },
           {
            "name": "demo_scene.png",
@@ -674,7 +788,9 @@
            "type": "file",
            "kind": "image",
            "bytes": 2610862,
-           "mtime": 1797176442
+           "mtime": 1797176442,
+           "thumb": "thumbs/assets__references__workspace_prev__assets__demo_scene.png.webp",
+           "thumb_bytes": 9234
           },
           {
            "name": "godot_3d.mp4",
@@ -707,7 +823,9 @@
                "type": "file",
                "kind": "image",
                "bytes": 668129,
-               "mtime": 1797177478
+               "mtime": 1797177478,
+               "thumb": "thumbs/assets__references__workspace_prev__rig__char__review__eyes.png.webp",
+               "thumb_bytes": 15670
               },
               {
                "name": "mouth.png",
@@ -715,7 +833,9 @@
                "type": "file",
                "kind": "image",
                "bytes": 915350,
-               "mtime": 1797177478
+               "mtime": 1797177478,
+               "thumb": "thumbs/assets__references__workspace_prev__rig__char__review__mouth.png.webp",
+               "thumb_bytes": 20942
               },
               {
                "name": "poses.png",
@@ -723,7 +843,9 @@
                "type": "file",
                "kind": "image",
                "bytes": 444246,
-               "mtime": 1797177478
+               "mtime": 1797177478,
+               "thumb": "thumbs/assets__references__workspace_prev__rig__char__review__poses.png.webp",
+               "thumb_bytes": 7058
               },
               {
                "name": "summary.json",
@@ -739,7 +861,9 @@
                "type": "file",
                "kind": "image",
                "bytes": 301948,
-               "mtime": 1797177478
+               "mtime": 1797177478,
+               "thumb": "thumbs/assets__references__workspace_prev__rig__char__review__turn.png.webp",
+               "thumb_bytes": 5808
               }
              ]
             },
@@ -754,7 +878,9 @@
                "type": "file",
                "kind": "image",
                "bytes": 473822,
-               "mtime": 1797177478
+               "mtime": 1797177478,
+               "thumb": "thumbs/assets__references__workspace_prev__rig__char__textures__base.png.webp",
+               "thumb_bytes": 3822
               },
               {
                "name": "eyeL_ball.png",
@@ -762,7 +888,9 @@
                "type": "file",
                "kind": "image",
                "bytes": 6218,
-               "mtime": 1797177478
+               "mtime": 1797177478,
+               "thumb": "thumbs/assets__references__workspace_prev__rig__char__textures__eyeL_ball.png.webp",
+               "thumb_bytes": 436
               },
               {
                "name": "eyeL_crease.png",
@@ -770,7 +898,9 @@
                "type": "file",
                "kind": "image",
                "bytes": 1288,
-               "mtime": 1797177478
+               "mtime": 1797177478,
+               "thumb": "thumbs/assets__references__workspace_prev__rig__char__textures__eyeL_crease.png.webp",
+               "thumb_bytes": 326
               },
               {
                "name": "eyeL_front.png",
@@ -778,7 +908,9 @@
                "type": "file",
                "kind": "image",
                "bytes": 9450,
-               "mtime": 1797177478
+               "mtime": 1797177478,
+               "thumb": "thumbs/assets__references__workspace_prev__rig__char__textures__eyeL_front.png.webp",
+               "thumb_bytes": 896
               },
               {
                "name": "eyeL_lower.png",
@@ -786,7 +918,9 @@
                "type": "file",
                "kind": "image",
                "bytes": 6009,
-               "mtime": 1797177478
+               "mtime": 1797177478,
+               "thumb": "thumbs/assets__references__workspace_prev__rig__char__textures__eyeL_lower.png.webp",
+               "thumb_bytes": 1068
               },
               {
                "name": "eyeL_lowerRim.png",
@@ -794,7 +928,9 @@
                "type": "file",
                "kind": "image",
                "bytes": 420,
-               "mtime": 1797177478
+               "mtime": 1797177478,
+               "thumb": "thumbs/assets__references__workspace_prev__rig__char__textures__eyeL_lowerRim.png.webp",
+               "thumb_bytes": 182
               },
               {
                "name": "eyeL_upper.png",
@@ -802,7 +938,9 @@
                "type": "file",
                "kind": "image",
                "bytes": 3486,
-               "mtime": 1797177478
+               "mtime": 1797177478,
+               "thumb": "thumbs/assets__references__workspace_prev__rig__char__textures__eyeL_upper.png.webp",
+               "thumb_bytes": 350
               },
               {
                "name": "eyeL_upperRim.png",
@@ -810,7 +948,9 @@
                "type": "file",
                "kind": "image",
                "bytes": 162,
-               "mtime": 1797177478
+               "mtime": 1797177478,
+               "thumb": "thumbs/assets__references__workspace_prev__rig__char__textures__eyeL_upperRim.png.webp",
+               "thumb_bytes": 116
               },
               {
                "name": "eyeR_ball.png",
@@ -818,7 +958,9 @@
                "type": "file",
                "kind": "image",
                "bytes": 7513,
-               "mtime": 1797177478
+               "mtime": 1797177478,
+               "thumb": "thumbs/assets__references__workspace_prev__rig__char__textures__eyeR_ball.png.webp",
+               "thumb_bytes": 748
               },
               {
                "name": "eyeR_crease.png",
@@ -826,7 +968,9 @@
                "type": "file",
                "kind": "image",
                "bytes": 2849,
-               "mtime": 1797177478
+               "mtime": 1797177478,
+               "thumb": "thumbs/assets__references__workspace_prev__rig__char__textures__eyeR_crease.png.webp",
+               "thumb_bytes": 894
               },
               {
                "name": "eyeR_front.png",
@@ -834,7 +978,9 @@
                "type": "file",
                "kind": "image",
                "bytes": 1596,
-               "mtime": 1797177478
+               "mtime": 1797177478,
+               "thumb": "thumbs/assets__references__workspace_prev__rig__char__textures__eyeR_front.png.webp",
+               "thumb_bytes": 328
               },
               {
                "name": "eyeR_lower.png",
@@ -842,7 +988,9 @@
                "type": "file",
                "kind": "image",
                "bytes": 4432,
-               "mtime": 1797177478
+               "mtime": 1797177478,
+               "thumb": "thumbs/assets__references__workspace_prev__rig__char__textures__eyeR_lower.png.webp",
+               "thumb_bytes": 1208
               },
               {
                "name": "eyeR_lowerRim.png",
@@ -850,7 +998,9 @@
                "type": "file",
                "kind": "image",
                "bytes": 1838,
-               "mtime": 1797177478
+               "mtime": 1797177478,
+               "thumb": "thumbs/assets__references__workspace_prev__rig__char__textures__eyeR_lowerRim.png.webp",
+               "thumb_bytes": 456
               },
               {
                "name": "eyeR_upper.png",
@@ -858,7 +1008,9 @@
                "type": "file",
                "kind": "image",
                "bytes": 3915,
-               "mtime": 1797177478
+               "mtime": 1797177478,
+               "thumb": "thumbs/assets__references__workspace_prev__rig__char__textures__eyeR_upper.png.webp",
+               "thumb_bytes": 1016
               },
               {
                "name": "eyeR_upperRim.png",
@@ -866,7 +1018,9 @@
                "type": "file",
                "kind": "image",
                "bytes": 506,
-               "mtime": 1797177478
+               "mtime": 1797177478,
+               "thumb": "thumbs/assets__references__workspace_prev__rig__char__textures__eyeR_upperRim.png.webp",
+               "thumb_bytes": 194
               },
               {
                "name": "hair.png",
@@ -874,7 +1028,9 @@
                "type": "file",
                "kind": "image",
                "bytes": 336387,
-               "mtime": 1797177478
+               "mtime": 1797177478,
+               "thumb": "thumbs/assets__references__workspace_prev__rig__char__textures__hair.png.webp",
+               "thumb_bytes": 19834
               },
               {
                "name": "hair_mask.png",
@@ -882,7 +1038,9 @@
                "type": "file",
                "kind": "image",
                "bytes": 13198,
-               "mtime": 1797177478
+               "mtime": 1797177478,
+               "thumb": "thumbs/assets__references__workspace_prev__rig__char__textures__hair_mask.png.webp",
+               "thumb_bytes": 8044
               },
               {
                "name": "layers.json",
@@ -898,7 +1056,9 @@
                "type": "file",
                "kind": "image",
                "bytes": 9455,
-               "mtime": 1797177478
+               "mtime": 1797177478,
+               "thumb": "thumbs/assets__references__workspace_prev__rig__char__textures__mouth.png.webp",
+               "thumb_bytes": 464
               }
              ]
             },
@@ -924,7 +1084,9 @@
              "type": "file",
              "kind": "image",
              "bytes": 497838,
-             "mtime": 1797177478
+             "mtime": 1797177478,
+             "thumb": "thumbs/assets__references__workspace_prev__rig__char__source.png.webp",
+             "thumb_bytes": 4172
             }
            ]
           }
@@ -957,7 +1119,9 @@
          "type": "file",
          "kind": "image",
          "bytes": 818103,
-         "mtime": 1797182002
+         "mtime": 1797182002,
+         "thumb": "thumbs/renders__gate-a__NofiForU__review_34.png.webp",
+         "thumb_bytes": 2886
         },
         {
          "name": "review_front.png",
@@ -965,7 +1129,9 @@
          "type": "file",
          "kind": "image",
          "bytes": 812820,
-         "mtime": 1797182002
+         "mtime": 1797182002,
+         "thumb": "thumbs/renders__gate-a__NofiForU__review_front.png.webp",
+         "thumb_bytes": 2758
         },
         {
          "name": "review_side.png",
@@ -973,7 +1139,9 @@
          "type": "file",
          "kind": "image",
          "bytes": 812099,
-         "mtime": 1797182002
+         "mtime": 1797182002,
+         "thumb": "thumbs/renders__gate-a__NofiForU__review_side.png.webp",
+         "thumb_bytes": 2420
         }
        ]
       }
