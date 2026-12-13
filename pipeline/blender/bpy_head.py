@@ -617,12 +617,10 @@ def stage_review(recipe, out, glb=None):
     depth = max(ys) - min(ys)
 
     sc = scene_setup(recipe)
-    # frame on the head only: the bust carries a neck that would push the head out of shot.
+    # frame on the whole imported box (head + the short neck the cut leaves behind).
     # 85 mm on a 36 mm sensor over a 760x950 frame gives a ~29.6 deg vertical FOV.
-    head_box = [c for c in co if c.z >= min(zs) + 0.55 * height]
-    head_h = max(c.z for c in head_box) - min(c.z for c in head_box) if head_box else height
-    dist = head_h / 2 / math.tan(math.radians(29.6 / 2)) * 1.45
-    cz = (min(c.z for c in head_box) + max(c.z for c in head_box)) / 2 if head_box else cz
+    dist = max(height, depth) / 2 / math.tan(math.radians(29.6 / 2)) * 1.18
+    print(f"[geo] frame: height {height:.3f} depth {depth:.3f} -> camera {dist:.3f} m at z {cz:.3f}")
     for name, ang in (("front", 0.0), ("side", 90.0), ("34", 38.0)):
         for c in [o for o in bpy.data.objects if o.type == "CAMERA"]:
             bpy.data.objects.remove(c, do_unlink=True)
