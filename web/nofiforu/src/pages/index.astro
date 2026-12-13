@@ -1,11 +1,146 @@
 ---
+// Workspace home: the newest run, live, with its output underneath.
 import Shell from '../layouts/Shell.astro';
-import Folder from '../components/Folder.astro';
-import { tree } from '../lib/manifest.ts';
+import RunList from '../components/RunList.astro';
+import Frame from '../components/Frame.astro';
+import {
+  fleet,
+  files,
+  latestRun,
+  activeRuns,
+  resultsFor,
+  humanDuration,
+  relative,
+  stateOf,
+} from '../lib/fleet';
+
 const BASE = (import.meta.env.PUBLIC_BASE ?? '').replace(/\/$/, '');
+const latest = latestRun();
+const active = activeRuns();
+const now = Date.now() / 1000;
+
+const repoName = latest?.repo;
+// the strip is about what you can actually look at: images first, newest folder newest last
+const openable = resultsFor(repoName).filter((f) => f.kind === 'image' || f.kind === 'model');
+const hero =
+  openable.find((f) => f.kind === 'image' && f.path.startsWith('renders/')) ??
+  openable.find((f) => f.kind === 'image') ??
+  openable[0] ??
+  null;
+const results = openable.filter((f) => f.path !== hero?.path).slice(0, 10);
+
+const repoState = fleet.repos.find((r) => r.repo === repoName);
+const recent = repoState?.runs.slice(0, 6) ?? [];
+
+const totalRuns = fleet.repos.reduce((a, r) => a + r.runs.length, 0);
+const spent = fleet.repos.reduce(
+  (a, r) => a + r.runs.reduce((b, x) => b + Math.round((x.seconds ?? 0) / 60), 0),
+  0
+);
+const enc = (p: string) => `${BASE}/f/${p.split('/').map(encodeURIComponent).join('/')}/`;
 ---
-<Shell title="folders">
-  <ul class="branch">
-    {tree.map((node: any) => <li><Folder node={node} depth={0} base={BASE} /></li>)}
-  </ul>
+
+<Shell title="workspace" current={hero?.path}>
+  <section class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+    <div class="min-w-0">
+      <p class="eyebrow num">
+        {repoName ?? 'no repo'} · {latest?.run.workflow ?? 'idle'}
+        {latest?.run.branch ? ` · ${latest.run.branch}` : ''}
+      </p>
+      <h1 class="display">
+        {latest ? latest.run.title || latest.run.workflow : 'Nothing has run yet'}
+      </h1>
+      <p class="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xs text-mute num">
+        {latest && (
+          <>
+            <span class="inline-flex items-center gap-1.5">
+              <span class={`dot dot--${stateOf(latest.run)}`} />
+              {latest.run.status === 'completed'
+                ? latest.run.conclusion ?? 'finished'
+                : latest.run.status}
+            </span>
+            <span>{humanDuration(latest.run.seconds)}</span>
+            <span>{relative(latest.run.created, now)}</span>
+            <span>{latest.run.sha}</span>
+            <a class="text-clay no-underline hover:text-signal" href={latest.run.url} target="_blank" rel="noopener">
+              open on GitHub
+            </a>
+          </>
+        )}
+        {!latest && <span>push the pipeline once and it will appear here</span>}
+      </p>
+    </div>
+
+    <!-- live stripe: the four numbers that matter, no cards -->
+    <dl class="grid grid-cols-2 gap-x-5 gap-y-3 self-start border-l border-rule pl-5 text-xs num">
+      <div><dt class="text-mute">runs</dt><dd class="m-0 text-title">{totalRuns}</dd></div>
+      <div><dt class="text-mute">active</dt><dd class="m-0 text-title">{active.length}</dd></div>
+      <div><dt class="text-mute">machine time</dt><dd class="m-0 text-title">{spent}m</dd></div>
+      <div><dt class="text-mute">files</dt><dd class="m-0 text-title">{files.length}</dd></div>
+    </dl>
+  </section>
+
+  {active.length > 0 && (
+    <section class="mt-6">
+      <p class="eyebrow">running now</p>
+      <ul class="runs">
+        {active.map(({ repo, run }) => (
+          <li class="run num" style="grid-template-columns:8px minmax(0,1fr) 92px 74px 62px 20px">
+            <span class="dot dot--run" />
+            <span class="min-w-0">
+              <span class="run__title block">{run.title || run.workflow}</span>
+              <span class="run__meta block">{repo.split('/')[1]} · {run.workflow}</span>
+            </span>
+            <span class="text-3xs text-mute">{run.event}</span>
+            <span class="text-3xs text-mute">{relative(run.created, now)}</span>
+            <span />
+            <span class="text-right text-3xs text-mute">{humanDuration(run.seconds)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  <!-- output, directly under the run -->
+  {hero && (
+    <section class="mt-8">
+      <div class="mb-3 flex items-baseline gap-3">
+        <p class="eyebrow mb-0">output</p>
+        <span class="text-3xs text-mute num">{results.length + 1} files</span>
+        <a class="btn ml-auto" href={`${BASE}/renders/`}>all renders</a>
+      </div>
+      <Frame file={hero} base={BASE} />
+
+      <div class="results">
+        {results.map((f) => (
+          <a class="shot" href={enc(f.path)}>
+            {f.thumb ? (
+              <img src={`${BASE}/${f.thumb}`} width={f.thumb_w} height={f.thumb_h} loading="lazy" decoding="async" alt="" />
+            ) : (
+              <div class="grid aspect-[4/3] place-items-center bg-sink text-mute/50">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+                  <path d="M12 2.6 21 7.5v9L12 21.4 3 16.5v-9z" />
+                  <path d="M3 7.5l9 5 9-5M12 12.5v8.9" />
+                </svg>
+              </div>
+            )}
+            <span class="shot__cap">
+              <span class="shot__name">{f.name}</span>
+              <span class="shot__size num">{Math.round(f.bytes / 1024)}K</span>
+            </span>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+
+  {recent.length > 0 && (
+    <section class="mt-10">
+      <div class="mb-3 flex items-baseline gap-3">
+        <p class="eyebrow mb-0">recent runs · {repoName}</p>
+        <a class="btn ml-auto" href={`${BASE}/runs/`}>every repo</a>
+      </div>
+      <RunList runs={recent} repo={repoName} />
+    </section>
+  )}
 </Shell>
