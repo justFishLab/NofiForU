@@ -161,6 +161,109 @@ def shape_head(mesh, box, cfg):
     return moved
 
 
+def count_islands(mesh):
+    """Number of disconnected shells in the mesh."""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(mesh.data)
+    bm.verts.ensure_lookup_table()
+    seen, islands = set(), 0
+    for v in bm.verts:
+        if v.index in seen:
+            continue
+        islands += 1
+        stack = [v]
+        while stack:
+            cur = stack.pop()
+            if cur.index in seen:
+                continue
+            seen.add(cur.index)
+            for e in cur.link_edges:
+                other = e.other_vert(cur)
+                if other.index not in seen:
+                    stack.append(other)
+    bm.free()
+    return islands
+
+
+def report_islands(mesh, tag):
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(mesh.data)
+    bm.verts.ensure_lookup_table()
+    seen = set()
+    rows = []
+    for v in bm.verts:
+        if v.index in seen:
+            continue
+        comp, stack = [], [v]
+        while stack:
+            cur = stack.pop()
+            if cur.index in seen:
+                continue
+            seen.add(cur.index)
+            comp.append(cur)
+            for e in cur.link_edges:
+                o = e.other_vert(cur)
+                if o.index not in seen:
+                    stack.append(o)
+        zs = [c.co.z for c in comp]
+        xs = [c.co.x for c in comp]
+        rows.append((len(comp), min(zs), max(zs), max(abs(x) for x in xs)))
+    rows.sort(reverse=True)
+    print(f"[islands:{tag}] {len(rows)} shells")
+    for n, z0, z1, w in rows[:8]:
+        print(f"    {n:6d} verts  z {z0:.3f}..{z1:.3f}  half-width {w:.3f}")
+    bm.free()
+    return rows
+
+
+def keep_head_islands(mesh, cut_z, min_share=0.02):
+    """
+    Delete every shell that is not the head.
+
+    MPFB's human object also carries nested shells (the macro-slider helpers and the
+    shoulder geometry), and bisecting at a plane leaves them all in place with fresh,
+    skin-coloured cut edges. Keeping only the shells that sit above the jaw removes
+    them by construction instead of by luck.
+    """
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(mesh.data)
+    bm.verts.ensure_lookup_table()
+    seen, comps = set(), []
+    for v in bm.verts:
+        if v.index in seen:
+            continue
+        comp, stack = [], [v]
+        while stack:
+            cur = stack.pop()
+            if cur.index in seen:
+                continue
+            seen.add(cur.index)
+            comp.append(cur)
+            for e in cur.link_edges:
+                o = e.other_vert(cur)
+                if o.index not in seen:
+                    stack.append(o)
+        comps.append(comp)
+    comps.sort(key=len, reverse=True)
+    biggest = len(comps[0]) if comps else 1
+
+    doomed = []
+    for comp in comps[1:]:
+        if len(comp) < biggest * min_share:
+            doomed.extend(comp)          # helper shells: tiny, never wanted
+    bmesh.ops.delete(bm, geom=doomed, context="VERTS")
+    bm.to_mesh(mesh.data)
+    bm.free()
+    mesh.data.update()
+    print(f"[ok] dropped {len(doomed)} verts in {len([c for c in comps[1:] if len(c) < biggest*min_share])} helper shells")
+
+    # now cut the remaining shells at the jaw and close the hole
+    slice_head(mesh, cut_z)
+
+
 def slice_head(mesh, cut_z, close_bottom=True):
     """Keep everything above the jaw cut: a bust, not a whole person."""
     import bmesh, bpy
@@ -378,8 +481,10 @@ def stage_head(recipe, out):
     else:
         cut = top - (0.245 + float(recipe.get("head", {}).get("neck_length_m", 0.10)))
     head_cfg["_band_min"] = cut
-    slice_head(mesh, cut)
+    report_islands(mesh, "before cut")
+    keep_head_islands(mesh, cut)
     print(f"[info] after cut: {len(mesh.data.vertices)} verts")
+    report_islands(mesh, "after cut")
 
     # 2. shape in bands
     moved = shape_head(mesh, None, head_cfg)
