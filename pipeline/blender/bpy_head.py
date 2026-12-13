@@ -337,6 +337,11 @@ def stage_head(recipe, out):
     mesh.select_set(True)
     bpy.context.view_layer.objects.active = mesh
     bpy.ops.object.shade_smooth()
+    # MPFB keeps its macro sliders as shape keys; a modifier cannot be applied on top of
+    # them, and the sliders are already baked into the coordinates by now.
+    if mesh.data.shape_keys:
+        mesh.shape_key_clear()
+        print("[info] cleared shape keys so the mesh can be subdivided")
     levels = int(recipe.get("head", {}).get("subsurf", 1))
     if levels > 0:
         mod = mesh.modifiers.new("Smooth", "SUBSURF")
@@ -355,7 +360,8 @@ def stage_head(recipe, out):
     glb = os.path.join(out, "head.glb")
     bpy.ops.object.select_all(action="DESELECT")
     mesh.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", use_selection=True)
+    bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", use_selection=True,
+                              export_apply=True)
 
     meta = {
         "stage": "head",
