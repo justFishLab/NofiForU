@@ -371,7 +371,12 @@ def stage_head(recipe, out):
     # 1. neck cut: keep the head plus a short neck
     zs = [v.co.z for v in mesh.data.vertices]
     top = max(zs)
-    cut = top - (0.245 + float(recipe.get("head", {}).get("neck_length_m", 0.10)))
+    # cut_below_crown_m is measured off the silhouette: on an MPFB female the shoulders
+    # start flaring ~0.272 m under the crown, and anything below that is body, not bust
+    if "cut_below_crown_m" in recipe.get("head", {}):
+        cut = top - float(recipe["head"]["cut_below_crown_m"])
+    else:
+        cut = top - (0.245 + float(recipe.get("head", {}).get("neck_length_m", 0.10)))
     head_cfg["_band_min"] = cut
     slice_head(mesh, cut)
     print(f"[info] after cut: {len(mesh.data.vertices)} verts")
