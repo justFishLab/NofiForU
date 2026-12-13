@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "pins": {
+    "blender": "4.5.3",
+    "blender_url": "https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz",
+    "mpfb": "2.0.18",
+    "mpfb_url": "https://extensions.blender.org/download/sha256:c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad/add-on-mpfb-v2.0.18.zip",
+    "mpfb_sha256": "c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad"
+  },
+  "body": {
+    "preset": "male_base",
+    "phenotype": { "gender": 1.0, "age": 0.35, "muscle": 0.55, "weight": 0.45 }
+  },
+  "rig": "mixamo",
+  "assets": {
+    "_note": "empty until CC0 asset packs are added; body-only build works without them",
+    "skin": null, "eyes": null, "eyebrows": null, "hair": null,
+    "packs_license": {}
+  },
+  "face": {
+    "project_from": null,
+    "projection": "front",
+    "bake_size": 2048,
+    "extra_views": []
+  },
+  "anim": { "clip": "idle", "source": "both", "fps": 30, "seconds": 4 },
+  "render": {
+    "engine": "CYCLES", "device": "CPU", "samples": 24,
+    "resolution": [720, 1080], "review_views": ["front", "side", "34"]
+  }
+}
