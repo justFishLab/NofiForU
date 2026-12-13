@@ -7,6 +7,9 @@ name: Asset gallery
 # read the manifest and thumbs, and write the built site — nothing else on the server.
 
 on:
+  # cheap freshness: the poller rewrites fleet.json every 45 s, so rebuild hourly
+  schedule:
+    - cron: '17 * * * *'
   workflow_dispatch:
     inputs:
       base_url:
@@ -53,6 +56,10 @@ jobs:
           SSH="ssh -i ~/.ssh/deploy_key -o UserKnownHostsFile=~/.ssh/known_hosts -o BatchMode=yes"
           rsync -az -e "$SSH" "root@${{ secrets.VPS_HOST }}:/manifest.json" \
             web/nofiforu/src/data/manifest.json
+          # the Actions monitor is data, not a live API call: the site is static and the
+          # poller refreshes this file every 45 s on the VPS
+          rsync -az -e "$SSH" "root@${{ secrets.VPS_HOST }}:/fleet.json" \
+            web/nofiforu/src/data/fleet.json
           mkdir -p web/nofiforu/public/thumbs
           rsync -a --delete -e "$SSH" "root@${{ secrets.VPS_HOST }}:/thumbs/" \
             web/nofiforu/public/thumbs/
