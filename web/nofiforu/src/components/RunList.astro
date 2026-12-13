@@ -1,0 +1,50 @@
+---
+// Runs for one repo. Each row's bar length is proportional to that run's real duration
+// against the slowest run in the same list — the numbers are measured, not decorative.
+import { humanDuration, relative, stateOf, maxSeconds, type Run } from '../lib/fleet';
+
+interface Props {
+  runs: Run[];
+  repo?: string;
+  compact?: boolean;
+}
+const { runs, repo = '', compact = false } = Astro.props;
+const scale = maxSeconds(runs);
+const now = Date.now() / 1000;
+---
+
+<div class:list={['runs', compact && 'runs--compact']}>
+  {runs.map((r) => {
+    const st = stateOf(r);
+    const pct = Math.max(2, Math.round(((r.seconds ?? 0) / scale) * 100));
+    return (
+      <a
+        class="run num"
+        href={r.url}
+        target="_blank"
+        rel="noopener"
+        style="text-decoration:none"
+        title={`${r.workflow} · ${r.branch} · ${r.sha} · click to open on GitHub`}
+      >
+        <span class={`dot dot--${st}`} aria-hidden="true" />
+        <span class="min-w-0">
+          <span class="run__title block">{r.title || r.workflow}</span>
+          <span class="run__meta block">
+            {r.title === r.workflow ? '' : `${r.workflow} · `}
+            {r.branch ? `${r.branch} · ` : ''}
+            {r.sha}
+          </span>
+        </span>
+        <span class="run__ev truncate text-3xs text-mute">{r.event}</span>
+        <span class="run__when truncate text-3xs text-mute">{relative(r.created, now)}</span>
+        <span class="run__track">
+          <span class="run__bar block">
+            <i style={`width:${pct}%;background:${st === 'fail' ? 'var(--tw-fail, #C4645A)' : st === 'run' ? '#D9964A' : st === 'pass' ? '#6E9E86' : '#2A3038'}`} />
+          </span>
+        </span>
+        <span class="run__dur text-right text-3xs text-mute">{humanDuration(r.seconds)}</span>
+      </a>
+    );
+  })}
+  {runs.length === 0 && <p class="empty px-3">no runs</p>}
+</div>
