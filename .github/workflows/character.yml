@@ -16,7 +16,7 @@ on:
       stage:
         description: 'Which stage to run'
         type: choice
-        options: [body, review, face, all]
+        options: [body, review, face, all, head]
         default: review
       recipe:
         description: 'Recipe file'
@@ -61,6 +61,42 @@ jobs:
           blender --command extension install-file -r user_default -e "$RUNNER_TEMP/mpfb.zip"
 
       # ---- build ------------------------------------------------------------
+      # ---- head only: no body, no hijab, no hair ---------------------------
+      - name: Build head
+        if: inputs.stage == 'head'
+        run: |
+          blender -b --factory-startup \
+            --python pipeline/blender/bpy_head.py -- \
+            --recipe pipeline/recipes/hero_head.json --stage head --out build-head
+
+      - name: Render head views
+        if: inputs.stage == 'head'
+        run: |
+          blender -b --factory-startup \
+            --python pipeline/blender/bpy_head.py -- \
+            --recipe pipeline/recipes/hero_head.json --stage review --out build-head
+          python3 - <<'PY'
+          import json, os
+          meta = json.load(open("build-head/head_meta.json"))
+          rows = [("vertices", meta["vertices"]), ("faces", meta["faces"]),
+                  ("height", f'{meta["height_m"]} m'), ("GLB", f'{meta["glb_bytes"]/1048576:.2f} MB'),
+                  ("skin", meta["palette"]["skin"])]
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write("## Head build\n\n| item | value |\n|---|---|\n")
+              for k, v in rows:
+                  f.write(f"| {k} | {v} |\n")
+          PY
+
+      - uses: actions/upload-artifact@v4
+        if: inputs.stage == 'head'
+        with:
+          name: head-build
+          path: |
+            build-head/head_*.png
+            build-head/head_meta.json
+            build-head/head.glb
+          retention-days: 14
+
       - name: Build body + rig
         if: inputs.stage == 'body' || inputs.stage == 'all' || github.event_name == 'push'
         run: |
@@ -79,6 +115,7 @@ jobs:
             --stage review --out build
 
       - name: Collect measurements
+        if: inputs.stage != 'head'
         run: |
           python3 - <<'PY'
           import json, glob, os
@@ -103,6 +140,7 @@ jobs:
           PY
 
       - uses: actions/upload-artifact@v4
+        if: inputs.stage != 'head'
         with:
           name: gate-a-body
           path: |
@@ -132,7 +170,8 @@ jobs:
     # deploy even if the approval job was skipped, as long as the build succeeded
     if: |
       always() && needs.build.result == 'success' &&
-      !cancelled() && github.ref == 'refs/heads/main'
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      inputs.stage != 'head'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
