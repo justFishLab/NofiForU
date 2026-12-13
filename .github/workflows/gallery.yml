@@ -1,0 +1,88 @@
+name: Asset gallery
+
+# Rebuilds the Astro gallery from what is currently on the VPS.
+#
+# Why it runs here and not on the VPS: the VPS has no Node and only 1.3 GB of RAM free.
+# The runner has both. The deploy key is jailed to /data by rrsync, so this job can only
+# read the manifest and thumbs, and write the built site — nothing else on the server.
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: 'Public base the gallery is served from'
+        default: 'https://95.111.197.198:8443/gallery'
+  # run after a character build finishes, so the gallery is never stale
+  workflow_run:
+    workflows: ['Character pipeline']
+    types: [completed]
+
+concurrency:
+  group: gallery
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Rebuild gallery
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: KEU
+      url: https://95.111.197.198:8443/gallery/
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/nofiforu/package-lock.json
+
+      # ---- pull the live state off the VPS -------------------------------------
+      - name: Set up SSH
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          echo "${{ secrets.VPS_DEPLOY_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          echo "${{ secrets.VPS_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Fetch manifest and thumbnails
+        run: |
+          SSH="ssh -i ~/.ssh/deploy_key -o UserKnownHostsFile=~/.ssh/known_hosts -o BatchMode=yes"
+          rsync -az -e "$SSH" "root@${{ secrets.VPS_HOST }}:/manifest.json" \
+            web/nofiforu/src/data/manifest.json
+          mkdir -p web/nofiforu/public/thumbs
+          rsync -a --delete -e "$SSH" "root@${{ secrets.VPS_HOST }}:/thumbs/" \
+            web/nofiforu/public/thumbs/
+          echo "manifest: $(wc -c < web/nofiforu/src/data/manifest.json) bytes"
+          echo "thumbs:   $(ls web/nofiforu/public/thumbs | wc -l) files"
+
+      - name: Install and build
+        working-directory: web/nofiforu
+        env:
+          PUBLIC_BASE: ${{ inputs.base_url || 'https://95.111.197.198:8443/gallery' }}
+        run: |
+          npm ci --no-fund --no-audit
+          npx astro build
+          echo "pages: $(find dist -name '*.html' | wc -l)"
+
+      # ---- publish -------------------------------------------------------------
+      - name: Publish to /data/gallery
+        run: |
+          SSH="ssh -i ~/.ssh/deploy_key -o UserKnownHostsFile=~/.ssh/known_hosts -o BatchMode=yes"
+          # rrsync gives no shell, so no mkdir/rm: stage into a new directory then swap
+          # with a plain rsync --delete into the live one.
+          rsync -az --delete --mkpath -e "$SSH" \
+            web/nofiforu/dist/ "root@${{ secrets.VPS_HOST }}:/gallery/"
+          rsync -az --mkpath -e "$SSH" \
+            web/nofiforu/dist/vendor/ "root@${{ secrets.VPS_HOST }}:/gallery/vendor/"
+          echo "### Gallery rebuilt" >> "$GITHUB_STEP_SUMMARY"
+          echo "- manifest: $(wc -c < web/nofiforu/src/data/manifest.json) bytes" >> "$GITHUB_STEP_SUMMARY"
+          echo "- pages: $(find web/nofiforu/dist -name '*.html' | wc -l)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- live: ${{ inputs.base_url || 'https://95.111.197.198:8443/gallery' }}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Clean up key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
