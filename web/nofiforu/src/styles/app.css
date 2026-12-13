@@ -436,3 +436,15 @@ footer {
   .pager { flex-wrap: wrap; gap: 8px; font-size: 11px; }
   .pager .count { margin: 0; }
 }
+
+/* full screen: the point of a review render is detail, so a viewer can take the screen */
+.viewer:fullscreen {
+  background: var(--ink);
+  display: flex;
+  flex-direction: column;
+  border: 0;
+  border-radius: 0;
+}
+.viewer:fullscreen img { flex: 1; min-height: 0; object-fit: contain; }
+.viewer:fullscreen model-viewer { flex: 1; height: auto !important; min-height: 0; }
+.viewer:fullscreen .bar { border-top: 1px solid var(--rule); }
