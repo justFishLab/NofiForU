@@ -70,6 +70,37 @@ def smoothstep(t):
 
 
 # ------------------------------------------------------------------- shaping
+
+def read_geometry(mesh):
+    """
+    Where the face actually is. MPFB puts the origin at the feet, so every feature
+    position has to be measured, never hardcoded: crown, nose tip and head half-width
+    are enough to place eyes, brows, lips and blush relative to the real skull.
+    """
+    zs = [v.co.z for v in mesh.data.vertices]
+    top, bottom = max(zs), min(zs)
+    # the bust is cut 0.345 m below the crown, which is ~1.47 head heights
+    H = (top - bottom) / 1.47
+
+    band = [v for v in mesh.data.vertices if top - 0.80 * H <= v.co.z <= top - 0.50 * H]
+    nose = min(band, key=lambda v: v.co.y)
+    halfw = max(abs(v.co.x) for v in band)
+
+    geo = {
+        "top": top, "bottom": bottom, "H": H,
+        "nose_y": nose.co.y, "nose_z": nose.co.z,
+        "halfw": halfw,
+        "eye_z": nose.co.z + 0.27 * H,
+        "brow_z": nose.co.z + 0.35 * H,
+        "lips_z": nose.co.z - 0.13 * H,
+        "blush_z": nose.co.z - 0.02 * H,
+        "eye_x": 0.42 * halfw,
+        "blush_x": 0.58 * halfw,
+    }
+    print("[geo]", json.dumps({k: round(v, 4) for k, v in geo.items()}))
+    return geo
+
+
 def head_vertex_indices(obj):
     """Indices of vertices above the neck: the top ~30 cm of the figure."""
     import bpy
@@ -157,15 +188,16 @@ def slice_head(mesh, cut_z, close_bottom=True):
 
 
 # ----------------------------------------------------------------- materials
-def build_skin_material(palette, features, name="HeadSkin"):
+def build_skin_material(palette, geo, name="HeadSkin"):
     """
     Principled skin with the measured palette. Blush, lips, brows and the lash line are
-    masks driven by the vertex position (Object coordinates are metres from the origin),
-    so they need no UV unwrap and survive subdivision.
+    masks driven by the vertex position (Object coordinates, in metres, origin at the
+    feet) so they need no UV unwrap and survive subdivision. All positions come from
+    read_geometry(), never from constants.
     """
     import bpy
-    from mathutils import Vector
 
+    H = geo["H"]
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     nt = mat.node_tree
@@ -174,39 +206,39 @@ def build_skin_material(palette, features, name="HeadSkin"):
 
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    bsdf.inputs["Roughness"].default_value = 0.55
-    bsdf.inputs["Specular IOR Level"].default_value = 0.35
+    bsdf.inputs["Roughness"].default_value = 0.58
+    bsdf.inputs["Specular IOR Level"].default_value = 0.32
     if "Subsurface Weight" in bsdf.inputs:
-        bsdf.inputs["Subsurface Weight"].default_value = 0.12
+        bsdf.inputs["Subsurface Weight"].default_value = 0.14
         bsdf.inputs["Subsurface Radius"].default_value = (0.9, 0.35, 0.25)
         if "Subsurface Scale" in bsdf.inputs:
-            bsdf.inputs["Subsurface Scale"].default_value = 0.010
+            bsdf.inputs["Subsurface Scale"].default_value = 0.008
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
 
     coord = nt.nodes.new("ShaderNodeTexCoord")
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(coord.outputs["Object"], sep.inputs["Vector"])
 
-    def map_range(value_socket, lo, hi):
+    def map_range(socket, lo, hi):
         m = nt.nodes.new("ShaderNodeMapRange")
         m.clamp = True
         m.inputs["From Min"].default_value = lo
         m.inputs["From Max"].default_value = hi
-        nt.links.new(value_socket, m.inputs["Value"])
+        nt.links.new(socket, m.inputs["Value"])
         return m.outputs["Result"]
 
-    def band(value_socket, lo, hi, feather):
-        a = map_range(value_socket, lo - feather, lo)
-        b = map_range(value_socket, hi, hi + feather)
+    def band(socket, lo, hi, feather):
+        a = map_range(socket, lo - feather, lo)
+        b = map_range(socket, hi, hi + feather)
         inv = nt.nodes.new("ShaderNodeMath")
         inv.operation = "SUBTRACT"
         inv.inputs[0].default_value = 1.0
         nt.links.new(b, inv.inputs[1])
-        mul = nt.nodes.new("ShaderNodeMath")
-        mul.operation = "MULTIPLY"
-        nt.links.new(a, mul.inputs[0])
-        nt.links.new(inv.outputs["Value"], mul.inputs[1])
-        return mul.outputs["Value"]
+        mul_ = nt.nodes.new("ShaderNodeMath")
+        mul_.operation = "MULTIPLY"
+        nt.links.new(a, mul_.inputs[0])
+        nt.links.new(inv.outputs["Value"], mul_.inputs[1])
+        return mul_.outputs["Value"]
 
     def mul(a_socket, b_socket):
         m = nt.nodes.new("ShaderNodeMath")
@@ -233,48 +265,50 @@ def build_skin_material(palette, features, name="HeadSkin"):
         return mx.outputs[2]
 
     def blob(center, radius):
-        """1.0 at `center`, 0 by `radius` away — soft and radial."""
         d = nt.nodes.new("ShaderNodeVectorMath")
         d.operation = "DISTANCE"
         d.inputs[1].default_value = center
         nt.links.new(coord.outputs["Object"], d.inputs[0])
-        return map_range(d.outputs["Value"], radius, radius * 0.15)
+        return map_range(d.outputs["Value"], radius, radius * 0.1)
 
-    # base colour is a node, so every mask has something to mix into
     base = nt.nodes.new("ShaderNodeRGB")
     base.outputs[0].default_value = hex_lin(palette.get("skin", "#DDB3A0"))
     color = base.outputs[0]
 
-    # --- blush: two soft patches on the cheekbones (sampled from the reference)
+    # only the front of the head carries features; the back stays skin
+    front = map_range(sep.outputs["Y"], geo["nose_y"] + 0.55 * geo["halfw"],
+                      geo["nose_y"] + 0.20 * geo["halfw"])
+
+    # blush on the cheekbones
     for sign in (-1.0, 1.0):
-        near = blob((sign * features.get("blush_x", 0.26), -0.085,
-                     features.get("blush_z", 0.40)), features.get("blush_r", 0.11))
-        color = mix(color, scale(near, 0.45), palette.get("blush", "#D98C82"))
+        near = blob((sign * geo["blush_x"], geo["nose_y"] + 0.35 * geo["halfw"], geo["blush_z"]),
+                    0.55 * geo["halfw"])
+        color = mix(color, scale(mul(near, front), 0.38), palette.get("blush", "#D98C82"))
 
-    # --- only the front half of the head gets features
-    front = map_range(sep.outputs["Y"], -0.015, -0.065)
+    # lips
+    lip_h = 0.085 * H
+    lips = band(sep.outputs["Z"], geo["lips_z"] - lip_h * 0.5,
+                geo["lips_z"] + lip_h * 0.5, 0.012 * H)
+    lip_x = band(sep.outputs["X"], -0.30 * geo["halfw"], 0.30 * geo["halfw"], 0.06 * geo["halfw"])
+    color = mix(color, scale(mul(mul(lips, lip_x), front), 0.85), palette.get("lips", "#8E3A34"))
 
-    # --- lips: a horizontal patch, nudged onto the mouth
-    lip_z = features.get("brow_z", 0.545) - 0.40
-    h = features.get("lip_height", 0.055)
-    lips = band(sep.outputs["Z"], lip_z - h * 0.5, lip_z + h * 0.5, 0.010)
-    color = mix(color, scale(mul(lips, front), 0.9), palette.get("lips", "#8E3A34"))
-
-    # --- brows: two short bars above each eye
-    ex = features.get("eye_x", 0.17)
-    brow_z = features.get("brow_z", 0.545)
-    bh = features.get("brow_height", 0.028)
-    for lo, hi in ((-ex - 0.075, -ex + 0.062), (ex - 0.062, ex + 0.075)):
-        side = band(sep.outputs["X"], lo, hi, 0.012)
-        bar = band(sep.outputs["Z"], brow_z - bh * 0.5, brow_z + bh * 0.5, 0.010)
-        color = mix(color, scale(mul(mul(side, bar), front), 0.85),
+    # brows: short bars, one per eye
+    brow_h = 0.045 * H
+    for lo, hi in ((-geo["eye_x"] - 0.28 * geo["halfw"], -geo["eye_x"] + 0.26 * geo["halfw"]),
+                   (geo["eye_x"] - 0.26 * geo["halfw"], geo["eye_x"] + 0.28 * geo["halfw"])):
+        side = band(sep.outputs["X"], lo, hi, 0.05 * geo["halfw"])
+        bar = band(sep.outputs["Z"], geo["brow_z"] - brow_h * 0.5,
+                   geo["brow_z"] + brow_h * 0.5, 0.015 * H)
+        color = mix(color, scale(mul(mul(side, bar), front), 0.75),
                     palette.get("brows", "#4A342D"))
 
-    # --- lash line: a thin dark slit under the brow
-    eye_z = features.get("eye_z", 0.505)
-    lash = band(sep.outputs["Z"], eye_z - 0.007, eye_z + 0.007, 0.006)
-    span = band(sep.outputs["X"], 0.05, ex + 0.05, 0.012)
-    color = mix(color, scale(mul(mul(lash, span), front), 0.9), palette.get("eye", "#2A1D18"))
+    # lash line, thin and only under each brow
+    lash = band(sep.outputs["Z"], geo["eye_z"] - 0.012 * H, geo["eye_z"] + 0.012 * H, 0.008 * H)
+    for lo, hi in ((-geo["eye_x"] - 0.22 * geo["halfw"], -geo["eye_x"] + 0.22 * geo["halfw"]),
+                   (geo["eye_x"] - 0.22 * geo["halfw"], geo["eye_x"] + 0.22 * geo["halfw"])):
+        side = band(sep.outputs["X"], lo, hi, 0.04 * geo["halfw"])
+        color = mix(color, scale(mul(mul(lash, side), front), 0.55),
+                    palette.get("eye", "#2A1D18"))
 
     nt.links.new(color, bsdf.inputs["Base Color"])
     return mat
@@ -332,11 +366,11 @@ def stage_head(recipe, out):
         bpy.ops.object.modifier_apply(modifier=mod.name)
     print(f"[info] after subdivision: {len(mesh.data.vertices)} verts")
 
-    # 4. skin
+    # 4. skin — feature positions are measured from the mesh, not from constants
     palette = recipe.get("head", {}).get("palette", {})
-    feats = recipe.get("head", {}).get("features", {})
+    geo = read_geometry(mesh)
     mesh.data.materials.clear()
-    mesh.data.materials.append(build_skin_material(palette, feats))
+    mesh.data.materials.append(build_skin_material(palette, geo))
 
     os.makedirs(out, exist_ok=True)
     glb = os.path.join(out, "head.glb")
@@ -353,6 +387,7 @@ def stage_head(recipe, out):
         "glb": glb,
         "glb_bytes": os.path.getsize(glb),
         "palette": palette,
+        "geometry": {k: round(v, 4) for k, v in geo.items()},
     }
     json.dump(meta, open(os.path.join(out, "head_meta.json"), "w"), indent=2)
     print("[meta]", json.dumps(meta))
@@ -369,21 +404,27 @@ def scene_setup(recipe, transparent=False):
     sc.cycles.use_denoising = True
     sc.render.resolution_x, sc.render.resolution_y = r.get("resolution", [760, 950])
     sc.render.film_transparent = transparent
-    sc.view_settings.view_transform = "Filmic" if "Filmic" in [
-        t.name for t in sc.view_settings.bl_rna.properties["view_transform"].enum_items] else "Standard"
+    # AgX holds highlight rolloff, so a light skin does not clip to white
+    opts = [t.name for t in sc.view_settings.bl_rna.properties["view_transform"].enum_items]
+    for want in ("AgX", "Filmic", "Standard"):
+        if want in opts:
+            sc.view_settings.view_transform = want
+            break
+    sc.view_settings.look = "None"
+    sc.view_settings.exposure = 0.0
 
     w = bpy.data.worlds.new("W")
     w.use_nodes = True
     bg = w.node_tree.nodes["Background"]
-    bg.inputs[0].default_value = (0.045, 0.05, 0.06, 1.0)
-    bg.inputs[1].default_value = 0.9
+    bg.inputs[0].default_value = (0.035, 0.038, 0.045, 1.0)
+    bg.inputs[1].default_value = 0.35
     sc.world = w
 
     # soft three-point light: a face is judged by its shading gradient, not by flat fill
     for name, loc, energy, size in (
-        ("key", (0.9, -1.1, 0.9), 55, 0.9),
-        ("fill", (-1.0, -0.8, 0.4), 18, 1.4),
-        ("rim", (0.0, 1.2, 0.8), 30, 1.0),
+        ("key", (0.55, -0.75, 0.55), 12, 0.45),
+        ("fill", (-0.7, -0.55, 0.15), 4, 0.8),
+        ("rim", (0.0, 0.8, 0.5), 7, 0.6),
     ):
         bpy.ops.object.light_add(type="AREA", location=loc)
         lt = bpy.context.object
@@ -415,16 +456,21 @@ def stage_review(recipe, out, glb=None):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=glb)
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
-    zs = [(o.matrix_world @ v.co).z for o in meshes for v in o.data.vertices]
-    cz = (min(zs) + max(zs)) / 2 + 0.035
+    co = [o.matrix_world @ v.co for o in meshes for v in o.data.vertices]
+    zs = [c.z for c in co]
+    ys = [c.y for c in co]
+    cz = (min(zs) + max(zs)) / 2
+    height = max(zs) - min(zs)
+    depth = max(ys) - min(ys)
 
     sc = scene_setup(recipe)
-    dist = 0.62
+    # 85 mm on a 36 mm sensor over a 760x950 frame: vertical FOV is ~29.6 deg
+    dist = max(height, depth) / 2 / math.tan(math.radians(29.6 / 2)) * 1.18
     for name, ang in (("front", 0.0), ("side", 90.0), ("34", 38.0)):
         for c in [o for o in bpy.data.objects if o.type == "CAMERA"]:
             bpy.data.objects.remove(c, do_unlink=True)
         a = math.radians(ang)
-        add_camera(sc, (math.sin(a) * dist, -math.cos(a) * dist, cz + 0.02), (0.0, 0.0, cz))
+        add_camera(sc, (math.sin(a) * dist, -math.cos(a) * dist, cz + 0.015), (0.0, 0.0, cz))
         path = os.path.join(out, f"head_{name}.png")
         sc.render.filepath = path
         bpy.ops.render.render(write_still=True)
