@@ -1,0 +1,77 @@
+---
+// An opened file. Every surface (home, renders, models, /f/…) drops the same frame,
+// so a thing looks identical wherever you meet it.
+import { fileSize, kindLabel } from '../lib/format.ts';
+import { relative } from '../lib/fleet';
+
+const { file, base, tall = false } = Astro.props;
+const DATA_ROOT = base.replace(/\/gallery$/, '');
+const enc = (p: string) => p.split('/').map(encodeURIComponent).join('/');
+const src = `${DATA_ROOT}/${enc(file.path)}`;
+const dims = file.thumb_w && file.thumb_h ? `${file.thumb_w}×${file.thumb_h}` : null;
+const h = tall ? 'min(74vh,760px)' : 'min(56vh,520px)';
+---
+
+<figure class="frame self-start" data-kind={file.kind}>
+  <div class="frame__stage" style={`height:${h}`}>
+    {file.kind === 'image' && <img src={src} alt={file.name} decoding="async" />}
+    {file.kind === 'model' && (
+      <model-viewer
+        src={src}
+        camera-controls
+        auto-rotate
+        auto-rotate-delay="1200"
+        rotation-per-second="18deg"
+        exposure="1"
+        shadow-intensity="0.6"
+        environment-image="neutral"
+        alt={file.name}
+        style="width:100%;height:100%;display:block;background:#101317">
+      </model-viewer>
+    )}
+    {file.kind === 'video' && <video src={src} controls playsinline preload="metadata"></video>}
+    {file.kind === 'html' && <iframe src={src} title={file.name} loading="lazy"></iframe>}
+    {file.kind === 'data' && <pre class="frame__data mono" data-src={src}>loading…</pre>}
+    {file.kind === 'other' && (
+      <div class="frame__nil">
+        <span class="mono">no preview for {file.kind}</span>
+        <a class="btn" href={src} target="_blank" rel="noopener">download</a>
+      </div>
+    )}
+  </div>
+
+  <figcaption class="frame__cap">
+    <span class="frame__name">{file.name}</span>
+    <span class="num text-mute">
+      {kindLabel(file.kind) || file.kind}
+      {dims ? ` · ${dims}` : ''} · {fileSize(file.bytes)}
+    </span>
+    <span class="num ml-auto truncate text-mute/70">{file.path}</span>
+    <button class="btn frame__full" type="button" aria-label="full screen">full screen</button>
+  </figcaption>
+</figure>
+
+<script>
+  document.querySelectorAll('pre[data-src]').forEach(async (pre) => {
+    const src = (pre as HTMLElement).dataset.src!;
+    try {
+      const t = await (await fetch(src)).text();
+      try {
+        pre.textContent = JSON.stringify(JSON.parse(t), null, 2);
+      } catch {
+        pre.textContent = t.slice(0, 40000);
+      }
+    } catch (e) {
+      pre.textContent = 'could not load: ' + e;
+    }
+  });
+
+  document.addEventListener('click', (ev) => {
+    const btn = (ev.target as HTMLElement)?.closest?.('.frame__full');
+    if (!btn) return;
+    const frame = btn.closest('.frame__stage') ?? btn.closest('.frame');
+    if (!frame) return;
+    if (document.fullscreenElement) document.exitFullscreen();
+    else (frame as HTMLElement).requestFullscreen?.();
+  });
+</script>
