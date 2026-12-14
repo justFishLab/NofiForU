@@ -220,6 +220,7 @@ def report_islands(mesh, tag):
     return rows
 
 
+# z range of each lash strip, taken while the geometry still exists
 _LASHES = {}
 
 
@@ -290,7 +291,8 @@ def split_mpfb_eyes(mesh, cut_z):
             continue
         lifted.update(used)              # remove from the body mesh further down
         if key in DROP:
-            _LASHES[key] = obj            # measured, then removed
+            zs = [v.co.z for v in obj.data.vertices]
+            _LASHES[key] = (min(zs), max(zs))   # numbers outlive the object
             bpy.data.objects.remove(obj, do_unlink=True)
             print(f"[info] {key}: lash band dropped (needs its alpha texture to look right)")
             continue
@@ -320,8 +322,8 @@ def aperture_from_lashes(lashes):
     female basemesh they sit at z 1.5380-1.5453 and 1.5456-1.5540, i.e. a 16 mm aperture.
     No raycast, no constants, and it follows whatever the phenotype changed.
     """
-    lo = [min(v.co.z for v in o.data.vertices) for k, o in lashes.items() if "eyelashes-1" in k]
-    hi = [max(v.co.z for v in o.data.vertices) for k, o in lashes.items() if "eyelashes-2" in k]
+    lo = [r[0] for k, r in lashes.items() if "eyelashes-1" in k]
+    hi = [r[1] for k, r in lashes.items() if "eyelashes-2" in k]
     if not lo or not hi:
         print("[warn] no lash strips to read the aperture from")
         return None
