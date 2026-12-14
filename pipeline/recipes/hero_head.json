@@ -68,7 +68,12 @@
       "eye_r": 0.045
     },
     "bake_size": 2048,
-    "cut_below_crown_m": 0.272
+    "cut_below_crown_m": 0.272,
+    "eyelids": {
+      "height1": 1.0,
+      "height2": 1.0,
+      "height3": 0.6
+    }
   },
   "rig": null,
   "assets": {
