@@ -91,6 +91,9 @@ jobs:
       # ---- head only: no body, no hijab, no hair ---------------------------
       - name: Build head
         if: inputs.stage == 'head'
+        env:
+          # set the EYE_DEBUG repository variable to get the eyelid/eyeball measurement dump
+          HEAD_DEBUG_EYES: ${{ vars.EYE_DEBUG }}
         run: |
           blender -b --factory-startup \
             --python pipeline/blender/bpy_head.py -- \
