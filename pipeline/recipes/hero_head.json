@@ -51,9 +51,10 @@
       "brows": "#4A342D",
       "eye": "#2A1D18",
       "eye_white": "#F4F1EE",
-      "iris": "#4A3327",
-      "pupil": "#0B0806",
-      "lash": "#31211B"
+      "iris": "#5A4130",
+      "pupil": "#080505",
+      "lash": "#31211B",
+      "iris_border": "#1E1409"
     },
     "features": {
       "lip_width": 0.17,
