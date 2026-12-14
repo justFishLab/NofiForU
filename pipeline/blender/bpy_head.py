@@ -620,20 +620,30 @@ def dress_eye_object(obj, key, palette):
     layer = me.color_attributes.new(name="Col", type="FLOAT_COLOR", domain="POINT")
 
     if key.endswith("-eye"):
-        sclera = hex_lin(palette.get("eye_white", "#E8E2DC"))[:3]
+        sclera = hex_lin(palette.get("eye_white", "#F4F1EE"))[:3]
         iris_c = hex_lin(palette.get("iris", "#3A2519"))[:3]
         pupil_c = hex_lin(palette.get("pupil", "#120C09"))[:3]
         vs = [v.co for v in me.vertices]
         c = [sum(v[k] for v in vs) / len(vs) for k in range(3)]
+        r = max(math.dist((v.x, v.z), (c[0], c[2])) for v in vs)
+
+        # proportions come from MPFB's own eye settings (data/settings/eye_settings.default.json):
+        # IrisToEyeWhiteRelation 0.39 and PupilSize 0.30 of the iris, converted to the angle
+        # that radius subtends from the ball centre. No hand-tuned millimetres.
+        iris_r = 0.39 * r
+        pupil_r = 0.30 * iris_r
+        iris_ang = math.degrees(math.asin(min(1.0, iris_r / r)))
+        pupil_ang = math.degrees(math.asin(min(1.0, pupil_r / r)))
+        print(f"[geo] {key}: r={r*1000:.1f}mm iris {iris_r*1000:.1f}mm ({iris_ang:.1f} deg) "
+              f"pupil {pupil_r*1000:.1f}mm ({pupil_ang:.1f} deg)")
+
         for i, v in enumerate(me.vertices):
             dx, dy, dz = v.co.x - c[0], v.co.y - c[1], v.co.z - c[2]
-            # angle away from the forward direction (-Y)
             radial = math.sqrt(dx * dx + dz * dz)
             ang = math.degrees(math.atan2(radial, max(1e-6, -dy)))
-            # 3 mm pupil and 12 mm iris on a 15 mm ball -> asin(r/R) in degrees
-            if ang < 11.5:
+            if ang < pupil_ang:
                 col = pupil_c
-            elif ang < 23.6:
+            elif ang < iris_ang:
                 col = iris_c
             else:
                 col = sclera
