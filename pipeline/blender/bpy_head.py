@@ -254,6 +254,12 @@ def split_mpfb_eyes(mesh, cut_z):
                 if g.group == gi and g.weight > 0.5:
                     idx_by_group[key].add(v.index)
 
+    # the lash strips are solid bands in the base mesh and only read as lashes because MPFB
+    # shades them with an alpha texture; with vertex colours they become a black bar over
+    # the eye, so they are lifted out and dropped, and the lid line is painted from the
+    # measured aperture instead
+    DROP = {"helper-l-eyelashes-1", "helper-l-eyelashes-2",
+            "helper-r-eyelashes-1", "helper-r-eyelashes-2"}
     made, lifted = {}, set()
     for key, vids in idx_by_group.items():
         if not vids:
@@ -278,8 +284,12 @@ def split_mpfb_eyes(mesh, cut_z):
             bpy.data.objects.remove(obj, do_unlink=True)
             print(f"[info] {key}: below the neck cut, dropped")
             continue
-        made[key] = obj
         lifted.update(used)              # remove from the body mesh further down
+        if key in DROP:
+            bpy.data.objects.remove(obj, do_unlink=True)
+            print(f"[info] {key}: lash band dropped (needs its alpha texture to look right)")
+            continue
+        made[key] = obj
         xs = [v[0] for v in verts]
         print(f"[ok] {key}: {len(verts)} verts, {len(polys)} faces, "
               f"x {min(xs):.3f}..{max(xs):.3f}, z {min(zs):.3f}..{max(zs):.3f}")
@@ -295,6 +305,42 @@ def split_mpfb_eyes(mesh, cut_z):
         me.update()
         print(f"[ok] lifted {len(lifted)} verts out of the body mesh")
     return made
+
+
+def measure_aperture(mesh, geo):
+    """
+    Find the eyelid opening: scan a vertical line through the eyeball centre and record where
+    the skin stops being hit from the front. The gap between the two hit bands is the
+    aperture, so the lash line can be painted on the real lid edge instead of a guessed band.
+    """
+    from mathutils import Vector
+
+    eye_x, eye_z = geo["eye_x"], geo["eye_z"]
+    r = geo.get("eye_r", 0.015)
+    hits = []
+    steps = 60
+    for i in range(steps + 1):
+        z = eye_z - 1.3 * r + (2.6 * r) * i / steps
+        origin = Vector((eye_x, geo["nose_y"] - 0.12, z))
+        hit, loc, _, _ = mesh.ray_cast(origin, Vector((0.0, 1.0, 0.0)))
+        hits.append((z, hit))
+    bands, cur = [], None
+    for z, hit in hits:
+        if hit:
+            cur = [z, z] if cur is None else [cur[0], z]
+        elif cur is not None:
+            bands.append(tuple(cur)); cur = None
+    if cur is not None:
+        bands.append(tuple(cur))
+    gaps = []
+    for a, b in zip(bands, bands[1:]):
+        gaps.append((a[1], b[0]))
+    if not gaps:
+        print("[warn] could not find an eye aperture")
+        return None
+    lo, hi = max(gaps, key=lambda g: g[1] - g[0])
+    print(f"[geo] lid aperture {lo:.4f}..{hi:.4f} ({(hi-lo)*1000:.1f} mm)")
+    return (lo, hi)
 
 
 def eye_measurements(eyes):
@@ -415,6 +461,7 @@ def paint_skin(mesh, palette, geo):
     blush = hex_lin(palette.get("blush", "#D98C82"))[:3]
     lips = hex_lin(palette.get("lips", "#8E3A34"))[:3]
     brows = hex_lin(palette.get("brows", "#4A342D"))[:3]
+    lash = hex_lin(palette.get("lash", "#31211B"))[:3]
 
     me = mesh.data
     layer = me.color_attributes.new(name="Col", type="FLOAT_COLOR", domain="POINT")
@@ -448,6 +495,15 @@ def paint_skin(mesh, palette, geo):
             m = _ellipse(x * sign, z, geo["eye_x"], geo["brow_z"], brow_w, brow_h, 0.5) * face
             a = 0.72 * m
             c = [c[k] * (1 - a) + brows[k] * a for k in range(3)]
+            # lid line: a dark edge hugging the measured aperture, widest at the outer corner
+            ap = geo.get("aperture")
+            if ap:
+                dx = (abs(x) - geo["eye_x"]) / (0.55 * brow_w)
+                if abs(dx) < 1.0:
+                    taper = 1.0 - abs(dx)
+                    if ap[0] - 0.0022 < z < ap[0] + 0.0008 or ap[1] - 0.0008 < z < ap[1] + 0.0026:
+                        a = 0.85 * taper
+                        c = [c[k] * (1 - a) + lash[k] * a for k in range(3)]
 
         layer.data[i].color = (c[0], c[1], c[2], 1.0)
 
@@ -521,9 +577,10 @@ def dress_eye_object(obj, key, palette):
             # angle away from the forward direction (-Y)
             radial = math.sqrt(dx * dx + dz * dz)
             ang = math.degrees(math.atan2(radial, max(1e-6, -dy)))
-            if ang < 9.0:
+            # 3 mm pupil and 12 mm iris on a 15 mm ball -> asin(r/R) in degrees
+            if ang < 11.5:
                 col = pupil_c
-            elif ang < 24.0:
+            elif ang < 23.6:
                 col = iris_c
             else:
                 col = sclera
@@ -621,6 +678,7 @@ def stage_head(recipe, out):
         geo["eye_x"], geo["eye_z"], geo["eye_r"] = abs(cx), cz, r
         print(f"[geo] using MPFB eye centre: x={abs(cx):.4f} z={cz:.4f} r={r*1000:.1f}mm")
 
+    geo["aperture"] = measure_aperture(mesh, geo)
     layer = paint_skin(mesh, palette, geo)
     mesh.data.materials.clear()
     mesh.data.materials.append(skin_material(layer, palette))
