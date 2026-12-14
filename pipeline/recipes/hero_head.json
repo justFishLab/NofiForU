@@ -21,23 +21,28 @@
     "subsurf": 1,
     "shape": {
       "width": 0.99,
-      "cheek": 1.035,
+      "cheek": 1.06,
       "cheek_band": [
-        0.3,
-        0.52
+        0.28,
+        0.5
       ],
-      "jaw": 0.965,
+      "jaw": 1.02,
       "jaw_band": [
         0.02,
-        0.18
+        0.22
       ],
-      "forehead": 1.0,
+      "forehead": 0.99,
       "forehead_band": [
         0.62,
         0.86
       ],
       "chin_forward": 0.0,
-      "lip_fullness": 0.0
+      "lip_fullness": 0.0,
+      "lower_cheek": 1.05,
+      "lower_cheek_band": [
+        0.16,
+        0.36
+      ]
     },
     "palette": {
       "skin": "#DDB3A0",
