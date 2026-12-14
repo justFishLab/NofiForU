@@ -50,6 +50,7 @@ def mpfb():
         "HumanService": importlib.import_module(f"{base}.services.humanservice").HumanService,
         "HumanObjectProperties":
             importlib.import_module(f"{base}.entities.objectproperties").HumanObjectProperties,
+        "TargetService": importlib.import_module(f"{base}.services.targetservice").TargetService,
     }
 
 
