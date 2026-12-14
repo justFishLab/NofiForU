@@ -97,7 +97,8 @@ def read_geometry(mesh):
         "eye_x": 0.42 * halfw,
         "blush_x": 0.58 * halfw,
     }
-    print("[geo]", json.dumps({k: round(v, 4) for k, v in geo.items()}))
+    print("[geo]", json.dumps({k: (round(v, 4) if isinstance(v, (int, float)) else v)
+                               for k, v in geo.items()}))
     return geo
 
 
@@ -219,6 +220,9 @@ def report_islands(mesh, tag):
     return rows
 
 
+_LASHES = {}
+
+
 def split_mpfb_eyes(mesh, cut_z):
     """
     Pull MPFB's own eyeball geometry out of the helper shells before anything is cut.
@@ -286,6 +290,7 @@ def split_mpfb_eyes(mesh, cut_z):
             continue
         lifted.update(used)              # remove from the body mesh further down
         if key in DROP:
+            _LASHES[key] = obj            # measured, then removed
             bpy.data.objects.remove(obj, do_unlink=True)
             print(f"[info] {key}: lash band dropped (needs its alpha texture to look right)")
             continue
@@ -307,40 +312,22 @@ def split_mpfb_eyes(mesh, cut_z):
     return made
 
 
-def measure_aperture(mesh, geo):
+def aperture_from_lashes(lashes):
     """
-    Find the eyelid opening: scan a vertical line through the eyeball centre and record where
-    the skin stops being hit from the front. The gap between the two hit bands is the
-    aperture, so the lash line can be painted on the real lid edge instead of a guessed band.
-    """
-    from mathutils import Vector
+    The eyelid opening, read off MPFB's own lash strips.
 
-    eye_x, eye_z = geo["eye_x"], geo["eye_z"]
-    r = geo.get("eye_r", 0.015)
-    hits = []
-    steps = 60
-    for i in range(steps + 1):
-        z = eye_z - 1.3 * r + (2.6 * r) * i / steps
-        origin = Vector((eye_x, geo["nose_y"] - 0.12, z))
-        hit, loc, _, _ = mesh.ray_cast(origin, Vector((0.0, 1.0, 0.0)))
-        hits.append((z, hit))
-    bands, cur = [], None
-    for z, hit in hits:
-        if hit:
-            cur = [z, z] if cur is None else [cur[0], z]
-        elif cur is not None:
-            bands.append(tuple(cur)); cur = None
-    if cur is not None:
-        bands.append(tuple(cur))
-    gaps = []
-    for a, b in zip(bands, bands[1:]):
-        gaps.append((a[1], b[0]))
-    if not gaps:
-        print("[warn] could not find an eye aperture")
+    ``helper-*-eyelashes-1`` marks the lower lid line and ``-2`` the upper: on the default
+    female basemesh they sit at z 1.5380-1.5453 and 1.5456-1.5540, i.e. a 16 mm aperture.
+    No raycast, no constants, and it follows whatever the phenotype changed.
+    """
+    lo = [min(v.co.z for v in o.data.vertices) for k, o in lashes.items() if "eyelashes-1" in k]
+    hi = [max(v.co.z for v in o.data.vertices) for k, o in lashes.items() if "eyelashes-2" in k]
+    if not lo or not hi:
+        print("[warn] no lash strips to read the aperture from")
         return None
-    lo, hi = max(gaps, key=lambda g: g[1] - g[0])
-    print(f"[geo] lid aperture {lo:.4f}..{hi:.4f} ({(hi-lo)*1000:.1f} mm)")
-    return (lo, hi)
+    ap_lo, ap_hi = min(lo), max(hi)
+    print(f"[geo] lid aperture {ap_lo:.4f}..{ap_hi:.4f} ({(ap_hi-ap_lo)*1000:.1f} mm)")
+    return (ap_lo, ap_hi)
 
 
 def eye_measurements(eyes):
@@ -496,8 +483,8 @@ def paint_skin(mesh, palette, geo):
             a = 0.72 * m
             c = [c[k] * (1 - a) + brows[k] * a for k in range(3)]
             # lid line: a dark edge hugging the measured aperture, widest at the outer corner
-            ap = geo.get("aperture")
-            if ap:
+            if "aperture_lo" in geo:
+                ap = (geo["aperture_lo"], geo["aperture_hi"])
                 dx = (abs(x) - geo["eye_x"]) / (0.55 * brow_w)
                 if abs(dx) < 1.0:
                     taper = 1.0 - abs(dx)
@@ -678,7 +665,9 @@ def stage_head(recipe, out):
         geo["eye_x"], geo["eye_z"], geo["eye_r"] = abs(cx), cz, r
         print(f"[geo] using MPFB eye centre: x={abs(cx):.4f} z={cz:.4f} r={r*1000:.1f}mm")
 
-    geo["aperture"] = measure_aperture(mesh, geo)
+    ap = aperture_from_lashes(_LASHES)
+    if ap:
+        geo["aperture_lo"], geo["aperture_hi"] = ap
     layer = paint_skin(mesh, palette, geo)
     mesh.data.materials.clear()
     mesh.data.materials.append(skin_material(layer, palette))
@@ -705,7 +694,8 @@ def stage_head(recipe, out):
         "glb": glb,
         "glb_bytes": os.path.getsize(glb),
         "palette": palette,
-        "geometry": {k: round(v, 4) for k, v in geo.items()},
+        "geometry": {k: (round(v, 4) if isinstance(v, (int, float)) else v)
+                     for k, v in geo.items()},
     }
     json.dump(meta, open(os.path.join(out, "head_meta.json"), "w"), indent=2)
     print("[meta]", json.dumps(meta))
