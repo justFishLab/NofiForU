@@ -542,6 +542,46 @@ def find_eye_socket(mesh, geo):
     return abs(best[0].x), best[0].z
 
 
+def seat_eyeballs(mesh, geo, eyes, eye_data):
+    """
+    Slide the lifted eyeballs forward until the cornea sits just behind the lid front.
+
+    Measured, not guessed: rays from in front of the face give the frontmost skin surface
+    around the socket, and the eyeball pole is its centre minus its radius. On the default
+    female basemesh the pole sits 8.6 mm behind that surface, so the lids swallow the eye;
+    moving it forward by 70% of the gap leaves a 30% recess for the lids to sit over, which
+    is how a real eye reads (cornea proud, lids overlapping the rim).
+    """
+    from mathutils import Vector
+
+    if not eye_data:
+        return
+    ex, ez = geo["eye_x"], geo["eye_z"]
+    r = geo.get("eye_r", 0.015)
+    lids = []
+    for i in range(-6, 7):
+        for j in range(-6, 7):
+            x = ex + i * r / 6.0
+            z = ez + j * r / 6.0
+            hit, loc, _, _ = mesh.ray_cast(Vector((x, geo["nose_y"] - 0.15, z)),
+                                           Vector((0.0, 1.0, 0.0)))
+            if hit:
+                lids.append(loc.y)
+    if not lids:
+        print("[warn] no lid surface found, eyeballs left where MPFB put them")
+        return
+    lid_front = min(lids)
+    pole_y = next(iter(eye_data.values()))[1] - r
+    dy = (lid_front - pole_y) * 0.70
+    if abs(dy) < 0.0005:
+        print("[geo] eyeballs already seated")
+        return
+    for obj in eyes.values():
+        obj.location.y += dy
+    print(f"[geo] lid front y={lid_front:.4f}, eyeball pole y={pole_y:.4f} -> "
+          f"moved eyes {dy*1000:+.1f} mm forward, recess {(lid_front-(pole_y+dy))*1000:.1f} mm")
+
+
 def debug_eye_geometry(mesh, geo, eye_data):
     """
     Print how much of each eyeball the skin actually exposes.
@@ -702,6 +742,8 @@ def stage_head(recipe, out):
 
     if os.environ.get("HEAD_DEBUG_EYES"):
         debug_eye_geometry(mesh, geo, eye_data)
+
+    seat_eyeballs(mesh, geo, eyes, eye_data)
 
     ap = aperture_from_lashes(_LASHES)
     if ap:
