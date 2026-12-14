@@ -542,6 +542,39 @@ def find_eye_socket(mesh, geo):
     return abs(best[0].x), best[0].z
 
 
+def debug_eye_geometry(mesh, geo, eye_data):
+    """
+    Print how much of each eyeball the skin actually exposes.
+
+    A ray from in front of the face towards +Y either lands on skin (lid) or passes into the
+    socket. Scanning a grid over the eye tells us the size of the opening and where the skin
+    surface sits relative to the eyeball pole, which is the number needed to seat the ball.
+    """
+    from mathutils import Vector
+
+    ex, ez = geo["eye_x"], geo["eye_z"]
+    r = geo.get("eye_r", 0.015)
+    pole_y = next(iter(eye_data.values()))[1] - r if eye_data else None
+    print(f"[dbg] eye centre x={ex:.4f} z={ez:.4f} r={r*1000:.1f}mm pole_y={pole_y}")
+    hits, misses = [], []
+    for i in range(-8, 9):
+        row = []
+        for j in range(-8, 9):
+            x = ex + i * r / 8.0
+            z = ez + j * r / 8.0
+            hit, loc, _, _ = mesh.ray_cast(Vector((x, geo["nose_y"] - 0.15, z)), Vector((0.0, 1.0, 0.0)))
+            row.append("." if not hit else ("#" if loc.y < (pole_y or -9) else "o"))
+            if not hit:
+                misses.append((x, z))
+            else:
+                hits.append(loc.y)
+        print("[dbg] " + "".join(row))
+    print(f"[dbg] open {len(misses)} of 289 samples; "
+          f"lid surface y {min(hits):.4f}..{max(hits):.4f} (nearer face = smaller y)")
+    print(f"[dbg] eyeball pole y {pole_y:.4f}; skin in front of the pole by "
+          f"{(pole_y - min(hits))*1000:.1f} mm")
+
+
 def dress_eye_object(obj, key, palette):
     """
     Color an MPFB eye/lash/brow shell from its own geometry.
@@ -666,6 +699,9 @@ def stage_head(recipe, out):
         cx, cy, cz, r = next(iter(eye_data.values()))
         geo["eye_x"], geo["eye_z"], geo["eye_r"] = abs(cx), cz, r
         print(f"[geo] using MPFB eye centre: x={abs(cx):.4f} z={cz:.4f} r={r*1000:.1f}mm")
+
+    if os.environ.get("HEAD_DEBUG_EYES"):
+        debug_eye_geometry(mesh, geo, eye_data)
 
     ap = aperture_from_lashes(_LASHES)
     if ap:
