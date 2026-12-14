@@ -48,17 +48,36 @@ jobs:
       - uses: actions/checkout@v4
 
       # ---- pinned toolchain -------------------------------------------------
+      # The 377 MB tarball is cached, so a run only pays for it once. The cache restores
+      # before the download step, and the download is skipped when the binary is already
+      # there. The extract lands in RUNNER_TEMP/tools/blender-<ver>-linux-x64 either way.
+      - name: Cache Blender ${{ env.BLENDER_VERSION }}
+        id: blender-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/tools/blender-${{ env.BLENDER_VERSION }}-linux-x64
+          key: blender-${{ runner.os }}-${{ env.BLENDER_VERSION }}
+
       - name: Install Blender ${{ env.BLENDER_VERSION }}
+        if: steps.blender-cache.outputs.cache-hit != 'true'
         run: |
-          # stream straight into tar loses the whole step when the CDN cuts the transfer,
-          # so download to a file and verify it before extracting
+          # a CDN cut leaves a truncated file; the download is retried and the archive is
+          # verified with xz -t before it is extracted, so a bad transfer fails here loudly
           mkdir -p "$RUNNER_TEMP/tools"
-          for attempt in 1 2 3; do
-            curl -sSL --retry 3 --retry-delay 5 -o "$RUNNER_TEMP/blender.tar.xz" "$BLENDER_URL" && break
-            echo "attempt $attempt failed, retrying"; sleep 10
+          arch="$RUNNER_TEMP/blender.tar.xz"
+          ok=0
+          for attempt in 1 2 3 4; do
+            if curl -sSL --retry 3 --retry-delay 5 --fail -o "$arch" "$BLENDER_URL" && xz -t "$arch"; then
+              ok=1; break
+            fi
+            echo "attempt $attempt failed (truncated or rejected), retrying in 10s"
+            sleep 10
           done
-          xz -t "$RUNNER_TEMP/blender.tar.xz" || { echo "archive is not valid xz"; exit 1; }
-          tar -xJf "$RUNNER_TEMP/blender.tar.xz" -C "$RUNNER_TEMP/tools"
+          [ "$ok" = "1" ] || { echo "could not get a valid Blender archive after 4 attempts"; exit 1; }
+          tar -xJf "$arch" -C "$RUNNER_TEMP/tools"
+
+      - name: Check Blender
+        run: |
           echo "$RUNNER_TEMP/tools/blender-${BLENDER_VERSION}-linux-x64" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/tools/blender-${BLENDER_VERSION}-linux-x64/blender" --version | head -2
 
