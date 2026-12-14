@@ -49,7 +49,11 @@
       "blush": "#D98C82",
       "lips": "#8E3A34",
       "brows": "#4A342D",
-      "eye": "#2A1D18"
+      "eye": "#2A1D18",
+      "eye_white": "#E8E2DC",
+      "iris": "#3A2519",
+      "pupil": "#120C09",
+      "lash": "#31211B"
     },
     "features": {
       "lip_width": 0.17,
