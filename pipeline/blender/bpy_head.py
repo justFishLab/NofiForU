@@ -418,7 +418,8 @@ def add_eyes(mesh, geo):
     eye_x, eye_z = find_eye_socket(mesh, geo)
     # an eyeball is ~25 mm across; scale it with the measured head height so a bigger
     # head does not get doll eyes
-    R = 0.0135 * (geo["H"] / 0.19)
+    # a real eyeball is 24-25 mm across; two of them must still fit between the sockets
+    R = min(0.0118 * (geo["H"] / 0.19), 0.62 * eye_x)
     print(f"[geo] eyeball radius {R*1000:.1f} mm at x={eye_x:.3f} z={eye_z:.3f}")
     # the face plane at the eye, measured on solid skin just above the socket: a ray goes
     # straight through the socket opening and reports the back wall, which buried the ball
@@ -434,7 +435,7 @@ def add_eyes(mesh, geo):
     made = []
     for sign in (-1.0, 1.0):
         # +Y is backwards, so sitting 0.45 R behind the skin plane leaves the cornea proud
-        centre = Vector((sign * eye_x, front_y + R * 0.45, eye_z))
+        centre = Vector((sign * eye_x, front_y + R * 0.75, eye_z))
 
         bpy.ops.mesh.primitive_uv_sphere_add(radius=R, segments=28, ring_count=18, location=centre)
         ball = bpy.context.object
@@ -447,7 +448,7 @@ def add_eyes(mesh, geo):
         ball.data.materials.append(m)
         made.append(ball)
 
-        for radius, colour, front in ((R * 0.52, "#4A3226", 0.92), (R * 0.24, "#160F0C", 0.97)):
+        for radius, colour, front in ((R * 0.60, "#3A2519", 0.88), (R * 0.28, "#120C09", 0.95)):
             bpy.ops.mesh.primitive_uv_sphere_add(radius=radius, segments=20, ring_count=12,
                                                  location=(centre.x, centre.y - R * front, centre.z))
             ir = bpy.context.object
