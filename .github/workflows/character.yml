@@ -171,6 +171,48 @@ jobs:
     steps:
       - run: echo "Shape approved — face, animation and deploy may proceed."
 
+
+  # ---- head-only build: publish it, so it shows up in the gallery ----------------
+  deploy_head:
+    name: Deploy head
+    needs: build
+    if: always() && needs.build.result == 'success' && inputs.stage == 'head' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: head-build
+          path: build-head
+
+      - name: Set up SSH
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          echo "${{ secrets.VPS_DEPLOY_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          echo "${{ secrets.VPS_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Push head to /data on the VPS
+        run: |
+          SSH="ssh -i ~/.ssh/deploy_key -o UserKnownHostsFile=~/.ssh/known_hosts -o BatchMode=yes"
+          NAME=${{ github.event.repository.name }}
+          # the key is jailed to /data by rrsync, so --mkpath has to create the folder
+          rsync -az --mkpath -e "$SSH" \
+            build-head/head.glb build-head/head_meta.json \
+            build-head/head_front.png build-head/head_side.png build-head/head_34.png \
+            "root@${{ secrets.VPS_HOST }}:/assets/heads/${NAME}/"
+          rsync -az --mkpath -e "$SSH" \
+            build-head/head_front.png build-head/head_side.png build-head/head_34.png \
+            "root@${{ secrets.VPS_HOST }}:/renders/heads/${NAME}/"
+          echo "### Head deployed" >> "$GITHUB_STEP_SUMMARY"
+          echo "- /data/assets/heads/${NAME}/head.glb" >> "$GITHUB_STEP_SUMMARY"
+          echo "- /data/renders/heads/${NAME}/head_{front,side,34}.png" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Clean up key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
+
   # ---- download of the approved GLB + deploy -------------------------------
   deploy:
     name: Deploy to VPS
