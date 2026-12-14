@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-13T18:14:45Z",
+ "generated": "2026-12-14T04:29:36Z",
  "host": "95.111.197.198:8443",
  "tree": [
   {
@@ -50,6 +50,66 @@
          "mtime": 1797182002,
          "thumb": "thumbs/assets__characters__NofiForU__review_front.png.webp",
          "thumb_bytes": 2758
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "heads",
+     "path": "assets/heads",
+     "type": "dir",
+     "children": [
+      {
+       "name": "NofiForU",
+       "path": "assets/heads/NofiForU",
+       "type": "dir",
+       "children": [
+        {
+         "name": "head.glb",
+         "path": "assets/heads/NofiForU/head.glb",
+         "type": "file",
+         "kind": "model",
+         "bytes": 1120608,
+         "mtime": 1797222448
+        },
+        {
+         "name": "head_34.png",
+         "path": "assets/heads/NofiForU/head_34.png",
+         "type": "file",
+         "kind": "image",
+         "bytes": 697664,
+         "mtime": 1797222448,
+         "thumb": "thumbs/assets__heads__NofiForU__head_34.png.webp",
+         "thumb_bytes": 2522
+        },
+        {
+         "name": "head_front.png",
+         "path": "assets/heads/NofiForU/head_front.png",
+         "type": "file",
+         "kind": "image",
+         "bytes": 736647,
+         "mtime": 1797222448,
+         "thumb": "thumbs/assets__heads__NofiForU__head_front.png.webp",
+         "thumb_bytes": 3556
+        },
+        {
+         "name": "head_meta.json",
+         "path": "assets/heads/NofiForU/head_meta.json",
+         "type": "file",
+         "kind": "data",
+         "bytes": 547,
+         "mtime": 1797222448
+        },
+        {
+         "name": "head_side.png",
+         "path": "assets/heads/NofiForU/head_side.png",
+         "type": "file",
+         "kind": "image",
+         "bytes": 681375,
+         "mtime": 1797222448,
+         "thumb": "thumbs/assets__heads__NofiForU__head_side.png.webp",
+         "thumb_bytes": 2090
         }
        ]
       }
@@ -1152,6 +1212,50 @@
      "path": "renders/gate-b",
      "type": "dir",
      "children": []
+    },
+    {
+     "name": "heads",
+     "path": "renders/heads",
+     "type": "dir",
+     "children": [
+      {
+       "name": "NofiForU",
+       "path": "renders/heads/NofiForU",
+       "type": "dir",
+       "children": [
+        {
+         "name": "head_34.png",
+         "path": "renders/heads/NofiForU/head_34.png",
+         "type": "file",
+         "kind": "image",
+         "bytes": 697664,
+         "mtime": 1797222448,
+         "thumb": "thumbs/renders__heads__NofiForU__head_34.png.webp",
+         "thumb_bytes": 2522
+        },
+        {
+         "name": "head_front.png",
+         "path": "renders/heads/NofiForU/head_front.png",
+         "type": "file",
+         "kind": "image",
+         "bytes": 736647,
+         "mtime": 1797222448,
+         "thumb": "thumbs/renders__heads__NofiForU__head_front.png.webp",
+         "thumb_bytes": 3556
+        },
+        {
+         "name": "head_side.png",
+         "path": "renders/heads/NofiForU/head_side.png",
+         "type": "file",
+         "kind": "image",
+         "bytes": 681375,
+         "mtime": 1797222448,
+         "thumb": "thumbs/renders__heads__NofiForU__head_side.png.webp",
+         "thumb_bytes": 2090
+        }
+       ]
+      }
+     ]
     },
     {
      "name": "trailer",
