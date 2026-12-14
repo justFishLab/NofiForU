@@ -219,6 +219,100 @@ def report_islands(mesh, tag):
     return rows
 
 
+def split_mpfb_eyes(mesh, cut_z):
+    """
+    Pull MPFB's own eyeball geometry out of the helper shells before anything is cut.
+
+    The MPFB basemesh already contains eyeballs, eyelash strips and brow strips as separate
+    shells recorded in vertex groups (``hm08_config.json``: helper-l-eye = verts 14598-14669,
+    helper-r-eye = 14670-14741, helper-l/r-eyelashes = 14540-14597, helper-l/r-eyebrows =
+    14486-14539 in the 19158-vert basemesh). The importer hides them behind a Mask modifier,
+    and the previous version of this script deleted them as "small islands" and then put
+    hand-placed spheres in their place. This lifts them out intact instead, so the eye
+    position, radius and lid line are MPFB's data, not guesses.
+    Returns a dict of object suffix -> bpy object (may be empty if the groups are missing).
+    """
+    import bpy
+
+    groups = {g.name: g.index for g in mesh.vertex_groups}
+    wanted = {}
+    for key in ("helper-l-eye", "helper-r-eye", "helper-l-eyelashes-1", "helper-l-eyelashes-2",
+                "helper-r-eyelashes-1", "helper-r-eyelashes-2", "helper-l-eyebrows",
+                "helper-r-eyebrows"):
+        if key in groups:
+            wanted[key] = groups[key]
+    if not wanted:
+        print("[warn] no MPFB eye vertex groups found, eyes will be missing")
+        return {}
+
+    # collect vertices per group, then the faces that are made only of those vertices
+    me = mesh.data
+    idx_by_group = {k: set() for k in wanted}
+    for v in me.vertices:
+        for g in v.groups:
+            for key, gi in wanted.items():
+                if g.group == gi and g.weight > 0.5:
+                    idx_by_group[key].add(v.index)
+
+    made, lifted = {}, set()
+    for key, vids in idx_by_group.items():
+        if not vids:
+            continue
+        faces = [p for p in me.polygons if all(vi in vids for vi in p.vertices)]
+        if not faces:
+            print(f"[warn] {key}: {len(vids)} verts but no closed faces")
+            continue
+        used = sorted({vi for p in faces for vi in p.vertices})
+        remap = {old: new for new, old in enumerate(used)}
+        verts = [tuple(me.vertices[i].co) for i in used]
+        polys = [[remap[vi] for vi in p.vertices] for p in faces]
+        sub = bpy.data.meshes.new(key)
+        sub.from_pydata(verts, [], polys)
+        sub.update()
+        for poly in sub.polygons:
+            poly.use_smooth = True
+        obj = bpy.data.objects.new(key, sub)
+        bpy.context.scene.collection.objects.link(obj)
+        zs = [v[2] for v in verts]
+        if max(zs) < cut_z:
+            bpy.data.objects.remove(obj, do_unlink=True)
+            print(f"[info] {key}: below the neck cut, dropped")
+            continue
+        made[key] = obj
+        lifted.update(used)              # remove from the body mesh further down
+        xs = [v[0] for v in verts]
+        print(f"[ok] {key}: {len(verts)} verts, {len(polys)} faces, "
+              f"x {min(xs):.3f}..{max(xs):.3f}, z {min(zs):.3f}..{max(zs):.3f}")
+
+    if lifted:
+        import bmesh
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        bm.verts.ensure_lookup_table()
+        bmesh.ops.delete(bm, geom=[bm.verts[i] for i in sorted(lifted)], context="VERTS")
+        bm.to_mesh(me)
+        bm.free()
+        me.update()
+        print(f"[ok] lifted {len(lifted)} verts out of the body mesh")
+    return made
+
+
+def eye_measurements(eyes):
+    """Centre and radius of each MPFB eyeball, straight off its vertices."""
+    out = {}
+    for key, obj in eyes.items():
+        if not key.endswith("-eye"):
+            continue
+        vs = [v.co for v in obj.data.vertices]
+        cx = sum(v.x for v in vs) / len(vs)
+        cy = sum(v.y for v in vs) / len(vs)
+        cz = sum(v.z for v in vs) / len(vs)
+        r = max(((v.x - cx) ** 2 + (v.z - cz) ** 2) ** 0.5 for v in vs)
+        out[key] = (cx, cy, cz, r)
+        print(f"[geo] {key}: centre ({cx:.4f}, {cy:.4f}, {cz:.4f}) radius {r*1000:.1f} mm")
+    return out
+
+
 def keep_head_islands(mesh, cut_z, min_share=0.02):
     """
     Delete every shell that is not the head.
@@ -321,7 +415,6 @@ def paint_skin(mesh, palette, geo):
     blush = hex_lin(palette.get("blush", "#D98C82"))[:3]
     lips = hex_lin(palette.get("lips", "#8E3A34"))[:3]
     brows = hex_lin(palette.get("brows", "#4A342D"))[:3]
-    iris = hex_lin(palette.get("eye", "#2A1D18"))[:3]
 
     me = mesh.data
     layer = me.color_attributes.new(name="Col", type="FLOAT_COLOR", domain="POINT")
@@ -333,8 +426,6 @@ def paint_skin(mesh, palette, geo):
     lip_h = 0.034 * H
     brow_w = 0.34 * halfw
     brow_h = 0.022 * H
-    eye_w = 0.28 * halfw
-    eye_h = 0.019 * H
 
     for i, v in enumerate(me.vertices):
         x, y, z = v.co
@@ -357,10 +448,6 @@ def paint_skin(mesh, palette, geo):
             m = _ellipse(x * sign, z, geo["eye_x"], geo["brow_z"], brow_w, brow_h, 0.5) * face
             a = 0.72 * m
             c = [c[k] * (1 - a) + brows[k] * a for k in range(3)]
-            # lash line under the brow
-            m = _ellipse(x * sign, z, geo["eye_x"], geo["eye_z"], eye_w, eye_h, 0.6) * face
-            a = 0.70 * m
-            c = [c[k] * (1 - a) + iris[k] * a for k in range(3)]
 
         layer.data[i].color = (c[0], c[1], c[2], 1.0)
 
@@ -410,58 +497,56 @@ def find_eye_socket(mesh, geo):
     return abs(best[0].x), best[0].z
 
 
-def add_eyes(mesh, geo):
-    """Two spheres in the sockets: without them the sockets read as black holes."""
+def dress_eye_object(obj, key, palette):
+    """
+    Color an MPFB eye/lash/brow shell from its own geometry.
+
+    The eyeball comes in as a hemisphere-ish shell; the iris and pupil are painted by angle
+    off the forward (-Y) axis, so no extra spheres and no guessed offsets are involved.
+    Lash and brow strips are solid, so they just take their palette colour.
+    """
     import bpy
-    from mathutils import Vector
 
-    eye_x, eye_z = find_eye_socket(mesh, geo)
-    # an eyeball is ~25 mm across; scale it with the measured head height so a bigger
-    # head does not get doll eyes
-    # a real eyeball is 24-25 mm across; two of them must still fit between the sockets
-    R = min(0.0118 * (geo["H"] / 0.19), 0.62 * eye_x)
-    print(f"[geo] eyeball radius {R*1000:.1f} mm at x={eye_x:.3f} z={eye_z:.3f}")
-    # the face plane at the eye, measured on solid skin just above the socket: a ray goes
-    # straight through the socket opening and reports the back wall, which buried the ball
-    planes = []
-    for dz in (0.06, 0.10, 0.14):
-        origin = Vector((eye_x * 0.95, geo["nose_y"] - 0.20, geo["brow_z"] + dz * geo["H"]))
-        hit, loc, _, _ = mesh.ray_cast(origin, Vector((0.0, 1.0, 0.0)))
-        if hit:
-            planes.append(loc.y)
-    front_y = min(planes) if planes else geo["nose_y"] + 0.55 * geo["halfw"]
-    print(f"[geo] face plane at eye level: y={front_y:.4f}")
+    me = obj.data
+    layer = me.color_attributes.new(name="Col", type="FLOAT_COLOR", domain="POINT")
 
-    made = []
-    for sign in (-1.0, 1.0):
-        # +Y is backwards, so sitting 0.45 R behind the skin plane leaves the cornea proud
-        centre = Vector((sign * eye_x, front_y + R * 0.75, eye_z))
+    if key.endswith("-eye"):
+        sclera = hex_lin(palette.get("eye_white", "#E8E2DC"))[:3]
+        iris_c = hex_lin(palette.get("iris", "#3A2519"))[:3]
+        pupil_c = hex_lin(palette.get("pupil", "#120C09"))[:3]
+        vs = [v.co for v in me.vertices]
+        c = [sum(v[k] for v in vs) / len(vs) for k in range(3)]
+        for i, v in enumerate(me.vertices):
+            dx, dy, dz = v.co.x - c[0], v.co.y - c[1], v.co.z - c[2]
+            # angle away from the forward direction (-Y)
+            radial = math.sqrt(dx * dx + dz * dz)
+            ang = math.degrees(math.atan2(radial, max(1e-6, -dy)))
+            if ang < 9.0:
+                col = pupil_c
+            elif ang < 24.0:
+                col = iris_c
+            else:
+                col = sclera
+            layer.data[i].color = (col[0], col[1], col[2], 1.0)
+        rough, spec = 0.12, 0.6
+    else:
+        base = hex_lin(palette.get("lash", "#31211B") if "lash" in key else palette.get("brows", "#4A342D"))[:3]
+        for i in range(len(me.vertices)):
+            layer.data[i].color = (base[0], base[1], base[2], 1.0)
+        rough, spec = 0.45, 0.2
 
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=R, segments=28, ring_count=18, location=centre)
-        ball = bpy.context.object
-        ball.name = f"eye_{'L' if sign < 0 else 'R'}"
-        bpy.ops.object.shade_smooth()
-        m = bpy.data.materials.new(f"Eye{'L' if sign < 0 else 'R'}")
-        m.use_nodes = True
-        m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = hex_lin("#F2EDE8")
-        m.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.22
-        ball.data.materials.append(m)
-        made.append(ball)
-
-        for radius, colour, front in ((R * 0.60, "#3A2519", 0.88), (R * 0.28, "#120C09", 0.95)):
-            bpy.ops.mesh.primitive_uv_sphere_add(radius=radius, segments=20, ring_count=12,
-                                                 location=(centre.x, centre.y - R * front, centre.z))
-            ir = bpy.context.object
-            ir.scale.y = 0.32
-            bpy.ops.object.shade_smooth()
-            im = bpy.data.materials.new(f"iris_{colour}")
-            im.use_nodes = True
-            im.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = hex_lin(colour)
-            im.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.15
-            ir.data.materials.append(im)
-            made.append(ir)
-    print(f"[ok] eyes: {len(made)} objects at z={eye_z:.3f}")
-    return made
+    mat = bpy.data.materials.new(f"M_{key}")
+    mat.use_nodes = True
+    bsdf = mat.node_tree.nodes["Principled BSDF"]
+    bsdf.inputs["Roughness"].default_value = rough
+    bsdf.inputs["Specular IOR Level"].default_value = spec
+    attr = mat.node_tree.nodes.new("ShaderNodeVertexColor")
+    attr.layer_name = layer.name
+    mat.node_tree.links.new(attr.outputs["Color"], bsdf.inputs["Base Color"])
+    me.materials.clear()
+    me.materials.append(mat)
+    me.update()
+    print(f"[ok] dressed {key} ({len(me.vertices)} verts)")
 
 
 # -------------------------------------------------------------------- stages
@@ -496,6 +581,10 @@ def stage_head(recipe, out):
     else:
         cut = top - (0.245 + float(recipe.get("head", {}).get("neck_length_m", 0.10)))
     head_cfg["_band_min"] = cut
+    # MPFB's own eyeballs, lashes and brows are helper shells inside this mesh: lift them
+    # out first so neither the island clean-up nor the bisect can destroy them
+    eyes = split_mpfb_eyes(mesh, cut)
+    eye_data = eye_measurements(eyes)
     report_islands(mesh, "before cut")
     keep_head_islands(mesh, cut)
     print(f"[info] after cut: {len(mesh.data.vertices)} verts")
@@ -526,13 +615,19 @@ def stage_head(recipe, out):
     # 4. skin — feature positions are measured from the mesh, not from constants
     palette = recipe.get("head", {}).get("palette", {})
     geo = read_geometry(mesh)
-    # eyes are placed before painting so the lash line can use the real socket position
-    eye_pos = add_eyes(mesh, geo)
-    geo["eye_x"], geo["eye_z"] = abs(eye_pos[0].location.x), eye_pos[0].location.z
+    if eye_data:
+        # the socket position is MPFB's eyeball centre, not a raycast guess
+        cx, cy, cz, r = next(iter(eye_data.values()))
+        geo["eye_x"], geo["eye_z"], geo["eye_r"] = abs(cx), cz, r
+        print(f"[geo] using MPFB eye centre: x={abs(cx):.4f} z={cz:.4f} r={r*1000:.1f}mm")
 
     layer = paint_skin(mesh, palette, geo)
     mesh.data.materials.clear()
     mesh.data.materials.append(skin_material(layer, palette))
+
+    # paint the lifted shells with MPFB's eye colours: sclera, iris ring, pupil, lashes
+    for key, obj in eyes.items():
+        dress_eye_object(obj, key, palette)
 
     glb = os.path.join(out, "head.glb")
     bpy.ops.object.select_all(action="SELECT")
