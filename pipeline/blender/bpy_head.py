@@ -627,11 +627,13 @@ def dress_eye_object(obj, key, palette):
         c = [sum(v[k] for v in vs) / len(vs) for k in range(3)]
         r = max(math.dist((v.x, v.z), (c[0], c[2])) for v in vs)
 
-        # proportions come from MPFB's own eye settings (data/settings/eye_settings.default.json):
-        # IrisToEyeWhiteRelation 0.39 and PupilSize 0.30 of the iris, converted to the angle
-        # that radius subtends from the ball centre. No hand-tuned millimetres.
+        # MPFB's own iris structure (data/settings/eye_settings.default.json):
+        #   IrisToEyeWhiteRelation 0.39 -> iris radius, PupilSize 0.30 of the iris radius,
+        #   IrisSection1End 0.10 / IrisSection2End 0.80 / IrisSection3End 0.85 of the iris
+        #   radius, with IrisSection4Color outside that as the limbal ring.
         iris_r = 0.39 * r
         pupil_r = 0.30 * iris_r
+        border = hex_lin(palette.get("iris_border", "#241708"))[:3]
         iris_ang = math.degrees(math.asin(min(1.0, iris_r / r)))
         pupil_ang = math.degrees(math.asin(min(1.0, pupil_r / r)))
         print(f"[geo] {key}: r={r*1000:.1f}mm iris {iris_r*1000:.1f}mm ({iris_ang:.1f} deg) "
@@ -644,7 +646,8 @@ def dress_eye_object(obj, key, palette):
             if ang < pupil_ang:
                 col = pupil_c
             elif ang < iris_ang:
-                col = iris_c
+                # 0.85 of the iris radius and out is the limbal ring, inside it the iris
+                col = border if ang > iris_ang * 0.85 else iris_c
             else:
                 col = sclera
             layer.data[i].color = (col[0], col[1], col[2], 1.0)
@@ -814,7 +817,8 @@ def scene_setup(recipe, transparent=False):
     # soft three-point light: a face is judged by its shading gradient, not by flat fill
     for name, loc, energy, size in (
         ("key", (0.55, -0.75, 0.55), 26, 0.45),
-        ("fill", (-0.7, -0.55, 0.15), 9, 0.8),
+        ("fill", (-0.7, -0.55, 0.15), 12, 0.8),
+        ("eye_fill", (0.0, -0.9, 0.06), 6, 0.35),
         ("rim", (0.0, 0.8, 0.5), 12, 0.6),
     ):
         bpy.ops.object.light_add(type="AREA", location=loc)
