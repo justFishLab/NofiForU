@@ -130,6 +130,7 @@ def shape_head(mesh, box, cfg):
     fwd = mathutils.Vector((0.0, -1.0, 0.0))
     bands = (
         ("cheek", cfg.get("cheek", 1.0), cfg.get("cheek_band", [0.33, 0.55]), 1.0),
+        ("lower_cheek", cfg.get("lower_cheek", 1.0), cfg.get("lower_cheek_band", [0.16, 0.36]), 1.0),
         ("jaw", cfg.get("jaw", 1.0), cfg.get("jaw_band", [0.02, 0.20]), 1.0),
         ("forehead", cfg.get("forehead", 1.0), cfg.get("forehead_band", [0.62, 0.86]), 0.7),
     )
@@ -419,11 +420,21 @@ def add_eyes(mesh, geo):
     # head does not get doll eyes
     R = 0.0135 * (geo["H"] / 0.19)
     print(f"[geo] eyeball radius {R*1000:.1f} mm at x={eye_x:.3f} z={eye_z:.3f}")
+    # the face plane at the eye, measured on solid skin just above the socket: a ray goes
+    # straight through the socket opening and reports the back wall, which buried the ball
+    planes = []
+    for dz in (0.06, 0.10, 0.14):
+        origin = Vector((eye_x * 0.95, geo["nose_y"] - 0.20, geo["brow_z"] + dz * geo["H"]))
+        hit, loc, _, _ = mesh.ray_cast(origin, Vector((0.0, 1.0, 0.0)))
+        if hit:
+            planes.append(loc.y)
+    front_y = min(planes) if planes else geo["nose_y"] + 0.55 * geo["halfw"]
+    print(f"[geo] face plane at eye level: y={front_y:.4f}")
+
     made = []
     for sign in (-1.0, 1.0):
-        origin = Vector((sign * eye_x, geo["nose_y"] - 0.15, eye_z))
-        hit, loc, _, _ = mesh.ray_cast(origin, Vector((0.0, 1.0, 0.0)))
-        centre = (loc + Vector((0.0, R * 0.62, 0.0))) if hit else origin
+        # +Y is backwards, so sitting 0.45 R behind the skin plane leaves the cornea proud
+        centre = Vector((sign * eye_x, front_y + R * 0.45, eye_z))
 
         bpy.ops.mesh.primitive_uv_sphere_add(radius=R, segments=28, ring_count=18, location=centre)
         ball = bpy.context.object
@@ -436,7 +447,7 @@ def add_eyes(mesh, geo):
         ball.data.materials.append(m)
         made.append(ball)
 
-        for radius, colour, front in ((R * 0.55, "#4A3226", 0.90), (R * 0.26, "#160F0C", 0.96)):
+        for radius, colour, front in ((R * 0.52, "#4A3226", 0.92), (R * 0.24, "#160F0C", 0.97)):
             bpy.ops.mesh.primitive_uv_sphere_add(radius=radius, segments=20, ring_count=12,
                                                  location=(centre.x, centre.y - R * front, centre.z))
             ir = bpy.context.object
